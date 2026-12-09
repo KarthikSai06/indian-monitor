@@ -1,5 +1,6 @@
+import { MotionCard } from '../components/ui/GlassUI';
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { fetchNews } from '../lib/api';
 import TickerBar from '../components/ui/TickerBar';
@@ -27,7 +28,7 @@ export default function LiveChannels() {
   const articles = data?.articles || [];
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
       <TickerBar items={articles.slice(0, 10)} />
 
       <div className="page">
@@ -35,12 +36,12 @@ export default function LiveChannels() {
         <h2 className="font-rajdhani font-bold text-lg mb-4" style={{ color: 'var(--saffron)' }}>📡 LIVE CHANNELS</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
           {CHANNELS.map((ch, i) => (
-            <motion.div
+            <MotionCard
               key={ch.name}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.07 }}
-              whileHover={{ scale: 1.05, boxShadow: `0 8px 24px ${ch.color}44` }}
+              
               className="card p-4 text-center cursor-pointer"
               style={{ border: `1px solid ${ch.color}44` }}
             >
@@ -50,7 +51,7 @@ export default function LiveChannels() {
               <div className="live-badge mx-auto mt-2">
                 <span className="live-dot" /> LIVE
               </div>
-            </motion.div>
+            </MotionCard>
           ))}
         </div>
 
@@ -63,6 +64,6 @@ export default function LiveChannels() {
           }
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

@@ -1,15 +1,16 @@
+import { AppInput, MotionButton, AppCard, MotionCard } from '../components/ui/GlassUI';
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { fetchInsights } from '../lib/api';
-import useStore from '../store/useStore';
+// unused store removed
 
 const pageVariants = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 } };
 
 function ChatBubble({ msg }) {
   const isUser = msg.role === 'user';
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
@@ -20,9 +21,9 @@ function ChatBubble({ msg }) {
           : { background: 'var(--bg-card2)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderBottomLeftRadius: 4 }
         }>
         {msg.content}
-        {msg.streaming && <motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>▌</motion.span>}
+        {msg.streaming && <Motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>▌</Motion.span>}
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }
 
@@ -83,7 +84,7 @@ export default function AIInsights() {
                 return next;
               });
             }
-          } catch { }
+          } catch (ignoreErr) { void ignoreErr; }
         }
       }
       setMessages(prev => {
@@ -91,7 +92,7 @@ export default function AIInsights() {
         next[next.length - 1] = { ...next[next.length - 1], streaming: false };
         return next;
       });
-    } catch (err) {
+    } catch (err) { console.error(err);
       setMessages(prev => {
         const next = [...prev];
         next[next.length - 1] = { role: 'assistant', content: 'Sorry, I encountered an error. Please try again.' };
@@ -103,7 +104,7 @@ export default function AIInsights() {
   };
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
       <div className="flex flex-col lg:flex-row gap-4" style={{ height: '80vh' }}>
         {/* Chat */}
         <div className="flex-1 card flex flex-col overflow-hidden">
@@ -122,7 +123,7 @@ export default function AIInsights() {
           </div>
 
           <div className="p-3 border-t flex gap-2" style={{ borderColor: 'var(--border)' }}>
-            <input
+            <AppInput
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && sendMessage()}
@@ -130,16 +131,16 @@ export default function AIInsights() {
               className="flex-1 px-4 py-2 rounded-xl text-sm"
               style={{ background: 'var(--bg-card2)', border: '1px solid var(--border)', color: 'var(--text-primary)', outline: 'none' }}
             />
-            <motion.button
+            <MotionButton
               onClick={sendMessage}
               disabled={sending || !input.trim()}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              
+              
               className="px-4 py-2 rounded-xl font-rajdhani font-bold"
               style={{ background: input.trim() ? 'var(--saffron)' : 'var(--bg-card2)', color: input.trim() ? 'white' : 'var(--text-muted)' }}
             >
               {sending ? '...' : '→'}
-            </motion.button>
+            </MotionButton>
           </div>
         </div>
 
@@ -149,12 +150,12 @@ export default function AIInsights() {
 
           {isLoading ? (
             <>
-              {[1, 2, 3].map(i => <div key={i} className="card p-4 h-24 skeleton" />)}
+              {[1, 2, 3].map(i => <AppCard key={i} className="card p-4 h-24 skeleton" />)}
             </>
           ) : insights ? (
             <>
               {/* Trending */}
-              <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="card p-4">
+              <MotionCard initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="card p-4">
                 <div className="font-rajdhani font-bold text-sm mb-3" style={{ color: 'var(--saffron)' }}>🔥 Trending Topics</div>
                 {(insights.trending || []).map((t, i) => (
                   <div key={i} className="flex items-center gap-2 mb-2 text-sm">
@@ -162,11 +163,11 @@ export default function AIInsights() {
                     <span style={{ color: 'var(--text-secondary)' }}>{t}</span>
                   </div>
                 ))}
-              </motion.div>
+              </MotionCard>
 
               {/* Sentiment */}
               {insights.sentiment && (
-                <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="card p-4">
+                <MotionCard initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="card p-4">
                   <div className="font-rajdhani font-bold text-sm mb-3" style={{ color: 'var(--saffron)' }}>📊 News Sentiment</div>
                   {Object.entries(insights.sentiment).map(([k, v]) => (
                     <div key={k} className="mb-2">
@@ -175,7 +176,7 @@ export default function AIInsights() {
                         <span style={{ color: 'var(--text-muted)' }}>{v}%</span>
                       </div>
                       <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-card2)' }}>
-                        <motion.div
+                        <Motion.div
                           className="h-full rounded-full"
                           initial={{ width: 0 }}
                           animate={{ width: `${v}%` }}
@@ -185,12 +186,12 @@ export default function AIInsights() {
                       </div>
                     </div>
                   ))}
-                </motion.div>
+                </MotionCard>
               )}
 
               {/* Predictions */}
               {insights.predicted?.length > 0 && (
-                <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="card p-4">
+                <MotionCard initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="card p-4">
                   <div className="font-rajdhani font-bold text-sm mb-3" style={{ color: 'var(--saffron)' }}>🔮 Predicted Trends</div>
                   {insights.predicted.map((p, i) => (
                     <div key={i} className="flex gap-2 mb-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -198,16 +199,16 @@ export default function AIInsights() {
                       <span>{p}</span>
                     </div>
                   ))}
-                </motion.div>
+                </MotionCard>
               )}
             </>
           ) : (
-            <div className="card p-4 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+            <AppCard className="card p-4 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
               Provide your Gemini API Key in ⚙️ Settings to instantly unlock live AI Insights & Trends!
-            </div>
+            </AppCard>
           )}
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

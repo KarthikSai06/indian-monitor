@@ -1,5 +1,6 @@
+import { AppCard, AppInput, MotionButton } from '../components/ui/GlassUI';
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { fetchNews } from '../lib/api';
@@ -38,7 +39,7 @@ export default function Economy() {
   };
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
       {/* KPI row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <StatCard label="GDP Growth" value={7.6} suffix="%" icon="📈" color="var(--green)" />
@@ -49,7 +50,7 @@ export default function Economy() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
         {/* GDP Chart */}
-        <div className="lg:col-span-2 card p-4">
+        <AppCard className="lg:col-span-2 card p-4">
           <div className="font-rajdhani font-bold text-sm mb-4" style={{ color: 'var(--saffron)' }}>📊 {t('sections.gdpGrowth')}</div>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={GDP_DATA} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
@@ -63,15 +64,15 @@ export default function Economy() {
               <Line type="monotone" dataKey="gdp" stroke="#FF6600" strokeWidth={2.5} dot={{ fill: '#FF6600', r: 4 }} activeDot={{ r: 6 }} />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </AppCard>
 
         {/* Currency Converter */}
-        <div className="card p-4">
+        <AppCard className="card p-4">
           <div className="font-rajdhani font-bold text-sm mb-4" style={{ color: 'var(--saffron)' }}>💱 {t('sections.converter')}</div>
           <div className="flex flex-col gap-3">
             <div>
               <label className="text-xs font-rajdhani mb-1 block" style={{ color: 'var(--text-muted)' }}>Amount</label>
-              <input
+              <AppInput
                 type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
@@ -91,14 +92,14 @@ export default function Economy() {
               </select>
             </div>
 
-            <motion.button
+            <MotionButton
               onClick={handleFlip}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ rotate: 180 }}
+              
+              
               className="self-center w-10 h-10 rounded-full flex items-center justify-center text-lg"
               style={{ background: 'rgba(255,102,0,0.15)', border: '1px solid var(--saffron)' }}
               animate={{ rotate: flipped ? 180 : 0 }}
-            >⇅</motion.button>
+            >⇅</MotionButton>
 
             <div className="rounded-xl p-4 text-center" style={{ background: 'rgba(255,102,0,0.08)', border: '1px solid rgba(255,102,0,0.3)' }}>
               <div className="text-xs font-rajdhani mb-1" style={{ color: 'var(--text-muted)' }}>Converted to INR</div>
@@ -106,7 +107,7 @@ export default function Economy() {
               <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>1 {fromCurr} = ₹{RATES[fromCurr]}</div>
             </div>
           </div>
-        </div>
+        </AppCard>
       </div>
 
       {/* Economy News */}
@@ -117,6 +118,6 @@ export default function Economy() {
           : (data?.articles || []).map((a, i) => <NewsCard key={a.id || i} article={a} delay={i * 0.05} />)
         }
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

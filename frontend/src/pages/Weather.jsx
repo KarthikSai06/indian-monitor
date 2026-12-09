@@ -1,24 +1,44 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
-import { AreaChart, Area, ResponsiveContainer, Tooltip as RTooltip } from 'recharts';
-import { fetchWeather } from '../lib/api';
-import useStore from '../store/useStore';
+import NumberFlow from '@number-flow/react'
+import { useQuery } from '@tanstack/react-query'
+import L from 'leaflet'
+import { useEffect, useMemo, useState } from 'react'
+import { GeoJSON, MapContainer, Marker, Pane, Popup, TileLayer, useMap } from 'react-leaflet'
+import { Area, AreaChart, ResponsiveContainer, Tooltip as RTooltip } from 'recharts'
+import { GlassCard } from '../components/liquid-glass/glass-card'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { fetchAllStatesWeather, fetchWeather } from '../lib/api'
+import useStore from '../store/useStore'
 
-const pv = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 } };
-
-// ─── India State Weather Data ──────────────────────────────────────────────
-const CONDITION_TYPES = ['Sunny', 'Partly Cloudy', 'Cloudy', 'Heavy Rain', 'Light Rain', 'Thunderstorm', 'Foggy', 'Clear', 'Heatwave', 'Drizzle', 'Snowfall', 'Cyclone Alert'];
 const COND_EMOJI = {
-  'Sunny': '☀️', 'Partly Cloudy': '⛅', 'Cloudy': '☁️', 'Heavy Rain': '🌧️',
-  'Light Rain': '🌦️', 'Thunderstorm': '⛈️', 'Foggy': '🌫️', 'Clear': '🌙',
-  'Heatwave': '🔥', 'Drizzle': '🌂', 'Snowfall': '❄️', 'Cyclone Alert': '🌀',
-};
+  Sunny: '☀️',
+  'Partly Cloudy': '⛅',
+  Cloudy: '☁️',
+  'Heavy Rain': '🌧️',
+  'Light Rain': '🌦️',
+  Thunderstorm: '⛈️',
+  Foggy: '🌫️',
+  Clear: '🌙',
+  Heatwave: '🔥',
+  Drizzle: '🌂',
+  Snowfall: '❄️',
+  'Cyclone Alert': '🌀',
+}
+
 const COND_COLOR = {
-  'Sunny': '#f59e0b', 'Partly Cloudy': '#94a3b8', 'Cloudy': '#64748b', 'Heavy Rain': '#3b82f6',
-  'Light Rain': '#60a5fa', 'Thunderstorm': '#8b5cf6', 'Foggy': '#78716c', 'Clear': '#e2e8f0',
-  'Heatwave': '#ef4444', 'Drizzle': '#7dd3fc', 'Snowfall': '#bfdbfe', 'Cyclone Alert': '#ec4899',
-};
+  Sunny: '#f59e0b',
+  'Partly Cloudy': '#94a3b8',
+  Cloudy: '#64748b',
+  'Heavy Rain': '#3b82f6',
+  'Light Rain': '#60a5fa',
+  Thunderstorm: '#8b5cf6',
+  Foggy: '#78716c',
+  Clear: '#e2e8f0',
+  Heatwave: '#ef4444',
+  Drizzle: '#7dd3fc',
+  Snowfall: '#bfdbfe',
+  'Cyclone Alert': '#ec4899',
+}
 
 const INDIA_STATES = [
   { state: 'Andhra Pradesh', region: 'South', condition: 'Light Rain', temp: 27, humidity: 72, wind: 18, news: 'Light showers continue across coastal AP; Visakhapatnam receives 12mm in 24hrs. IMD warns of rough sea conditions.' },
@@ -39,7 +59,7 @@ const INDIA_STATES = [
   { state: 'Meghalaya', region: 'Northeast', condition: 'Heavy Rain', temp: 17, humidity: 95, wind: 18, news: 'Cherrapunji receives 312mm in 24hrs; among highest India-wide this year. Sohra circuit roads partially blocked.' },
   { state: 'Mizoram', region: 'Northeast', condition: 'Cloudy', temp: 22, humidity: 82, wind: 12, news: 'Overcast skies over Aizawl; light to moderate rain expected through evening. Visibility good at Lengpui airport.' },
   { state: 'Nagaland', region: 'Northeast', condition: 'Partly Cloudy', temp: 19, humidity: 75, wind: 8, news: 'Comfortable weather in Kohima. Partly cloudy skies; mild temperatures making it a pleasant spring day.' },
-  { state: 'Odisha', region: 'East', condition: 'Cyclone Alert', temp: 30, humidity: 85, wind: 45, news: '⚠️ Cyclone warning for coastal districts; ODRAF teams on standby. Ports at Paradip and Gopalpur closed.' },
+  { state: 'Odisha', region: 'East', condition: 'Cyclone Alert', temp: 30, humidity: 85, wind: 45, news: 'Cyclone warning for coastal districts; ODRAF teams on standby. Ports at Paradip and Gopalpur closed.' },
   { state: 'Punjab', region: 'North', condition: 'Sunny', temp: 33, humidity: 38, wind: 18, news: 'Warm and sunny in Amritsar and Ludhiana. Northwest winds provide slight relief; comfortable evenings expected.' },
   { state: 'Rajasthan', region: 'West', condition: 'Heatwave', temp: 44, humidity: 12, wind: 25, news: 'Extreme heatwave continues in Barmer; 46°C recorded. Dust storm warning for western Rajasthan; NDMA alert issued.' },
   { state: 'Sikkim', region: 'Northeast', condition: 'Snowfall', temp: -2, humidity: 79, wind: 35, news: 'Fresh snowfall at Nathula and Gangtok outskirts; 15cm accumulation. Kalimpong road blocked near 10th mile.' },
@@ -48,631 +68,681 @@ const INDIA_STATES = [
   { state: 'Tripura', region: 'Northeast', condition: 'Light Rain', temp: 25, humidity: 80, wind: 12, news: 'Light rain in Agartala; humidity high but temperatures pleasant. No disruptions to road or rail services.' },
   { state: 'Uttar Pradesh', region: 'North', condition: 'Foggy', temp: 22, humidity: 75, wind: 7, news: 'Morning fog in Lucknow and Kanpur; visibilty down to 50m on Yamuna Expressway. Advisory for morning commuters.' },
   { state: 'Uttarakhand', region: 'North', condition: 'Snowfall', temp: 0, humidity: 85, wind: 28, news: 'Kedarnath and Badrinath receive fresh snow; Char Dham Yatra route to open next week after clearance.' },
-  { state: 'West Bengal', region: 'East', condition: 'Thunderstorm', temp: 29, humidity: 82, wind: 35, news: 'Nor\'wester storm lashes Kolkata; 70km/h winds uproot trees in Salt Lake. Yellow alert for next 24 hours.' },
-];
+  { state: 'West Bengal', region: 'East', condition: 'Thunderstorm', temp: 29, humidity: 82, wind: 35, news: "Nor'wester storm lashes Kolkata; 70km/h winds uproot trees in Salt Lake. Yellow alert for next 24 hours." },
+]
 
-const REGIONS = ['All', 'North', 'South', 'East', 'West', 'Central', 'Northeast'];
+const REGIONS = ['All', 'North', 'South', 'East', 'West', 'Central', 'Northeast']
+
+function aqiBadgeClass(aqi) {
+  if (aqi == null) return 'border-border text-muted-foreground'
+  if (aqi <= 50) return 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+  if (aqi <= 100) return 'border-amber-500/40 text-amber-600 dark:text-amber-400'
+  return 'border-red-500/40 text-red-600 dark:text-red-400'
+}
 
 function StateDetailCard({ s, onBack }) {
-  const color = COND_COLOR[s.condition] || '#94a3b8';
-  const emoji = COND_EMOJI[s.condition] || '🌡️';
+  const color = COND_COLOR[s.condition] || '#94a3b8'
+  const emoji = COND_EMOJI[s.condition] || '🌡️'
+  const severe = ['Cyclone Alert', 'Thunderstorm', 'Heavy Rain', 'Heatwave', 'Snowfall'].includes(
+    s.condition,
+  )
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25 }}
-      style={{
-        borderRadius: 20, overflow: 'hidden',
-        border: `1px solid ${color}44`,
-        boxShadow: `0 8px 40px ${color}22`,
-        background: 'var(--bg-card)',
-      }}
-    >
-      {/* Gradient Header */}
-      <div style={{
-        padding: '28px 28px 20px',
-        background: `linear-gradient(135deg, ${color}22, rgba(0,0,0,0.4))`,
-        borderBottom: `1px solid ${color}22`,
-        display: 'flex', alignItems: 'flex-start', gap: 20,
-      }}>
-        {/* Big emoji icon */}
-        <motion.div
-          animate={{ scale: [1, 1.1, 1], rotate: [0, 5, -5, 0] }}
-          transition={{ duration: 4, repeat: Infinity }}
-          style={{
-            width: 80, height: 80, borderRadius: 20, flexShrink: 0,
-            background: `${color}22`, border: `2px solid ${color}55`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 40,
-          }}
-        >
+    <div className="overflow-hidden rounded-[24px] border border-border bg-surface">
+      <div className="flex flex-wrap items-start gap-5 border-b border-border bg-stage/60 p-6 sm:p-7">
+        <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-border bg-surface text-3xl">
           {emoji}
-        </motion.div>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-            <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: 'var(--text-primary)' }}>{s.state}</h3>
-            <span style={{
-              fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10,
-              padding: '3px 10px', borderRadius: 100,
-              background: `${color}22`, color, border: `1px solid ${color}55`,
-              letterSpacing: '0.05em',
-            }}>{s.condition}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
+            <h3 className="font-display text-2xl font-medium tracking-tight text-foreground">
+              {s.state}
+            </h3>
+            <Badge variant={severe ? 'removed' : 'outline'} size="sm">
+              {s.condition}
+            </Badge>
           </div>
-          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: '#64748b', marginBottom: 12 }}>
-            {s.region} India · Today's Weather Report
+          <div className="mb-3 font-mono text-caption text-muted-foreground">
+            {s.region} India · Regional Bulletin
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontSize: 52, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1, textShadow: '0 4px 12px var(--shadow-dark)' }}>{s.temp}°</span>
-            <span style={{ fontSize: 20, color: '#94a3b8', fontFamily: 'var(--font-ui)' }}>C</span>
+          <div className="font-display text-5xl font-medium leading-none tracking-tight text-foreground tabular-nums">
+            <NumberFlow value={s.temp} suffix="°C" />
           </div>
         </div>
-        {/* Back button */}
-        <button onClick={onBack} style={{
-          background: 'var(--bg-card-solid)', border: '1px solid var(--glass-border)',
-          color: '#94a3b8', padding: '8px 16px', borderRadius: 100, cursor: 'pointer',
-          fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, display: 'flex',
-          alignItems: 'center', gap: 6, flexShrink: 0, transition: 'all 0.2s',
-        }}>
-          ← All States
-        </button>
+        <Button variant="outline" size="sm" onClick={onBack}>
+          ← All states
+        </Button>
       </div>
 
-      {/* Stats Row */}
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-        gap: 1, background: `${color}11`, borderBottom: `1px solid ${color}22`,
-      }}>
+      <div className="grid grid-cols-2 border-b border-border sm:grid-cols-6">
         {[
-          { icon: '💧', label: 'Humidity', val: `${s.humidity}%` },
-          { icon: '💨', label: 'Wind Speed', val: `${s.wind} km/h` },
-          { icon: '🌡️', label: 'Temperature', val: `${s.temp}°C` },
-          { icon: '🗺️', label: 'Region', val: s.region },
-          { icon: '⚡', label: 'Alert Level', val: ['Cyclone Alert','Thunderstorm','Heavy Rain','Heatwave','Snowfall'].includes(s.condition) ? 'HIGH' : 'NORMAL' },
-        ].map(stat => (
-          <div key={stat.label} style={{
-            padding: '16px 20px', background: 'var(--bg-card)', textAlign: 'center',
-          }}>
-            <div style={{ fontSize: 20, marginBottom: 6 }}>{stat.icon}</div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 16, color: stat.label === 'Alert Level' && stat.val === 'HIGH' ? '#ef4444' : 'var(--text-primary)' }}>{stat.val}</div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: 10, color: '#475569', marginTop: 2, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{stat.label}</div>
+          { label: 'Humidity', val: `${s.humidity}%` },
+          { label: 'Wind Speed', val: `${s.wind} km/h` },
+          { label: 'Temperature', val: `${s.temp}°C` },
+          { label: 'US AQI', val: s.usAqi != null ? `${s.usAqi} (${s.aqiLabel})` : '—' },
+          { label: 'PM2.5', val: s.pm25 != null ? `${s.pm25} µg` : '—' },
+          { label: 'Alert Level', val: severe ? 'HIGH' : 'NORMAL' },
+        ].map((stat) => (
+          <div key={stat.label} className="border-r border-border/70 p-4 text-center last:border-r-0">
+            <div
+              className={`font-mono text-body font-semibold tabular-nums ${
+                stat.label === 'Alert Level' && stat.val === 'HIGH'
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-foreground'
+              }`}
+            >
+              {stat.val}
+            </div>
+            <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+              {stat.label}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* News / Description */}
-      <div style={{ padding: '20px 28px 28px' }}>
-        <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, color: color, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ width: 3, height: 14, background: color, borderRadius: 2, display: 'inline-block' }} />
-          Today's Weather Bulletin
-        </div>
-        <p style={{
-          fontFamily: 'var(--font-ui)', fontSize: 15, color: '#cbd5e1', lineHeight: 1.8,
-          margin: 0, padding: '16px 20px', borderRadius: 12,
-          background: 'rgba(255,255,255,0.03)', border: `1px solid ${color}22`,
-        }}>
-          {s.news}
-        </p>
-
-        {/* IMD-style advisory */}
-        <div style={{
-          marginTop: 16, padding: '12px 16px', borderRadius: 10,
-          background: ['Cyclone Alert','Thunderstorm','Heavy Rain','Heatwave'].includes(s.condition)
-            ? 'rgba(239,68,68,0.08)' : 'rgba(16,185,129,0.06)',
-          border: `1px solid ${['Cyclone Alert','Thunderstorm','Heavy Rain','Heatwave'].includes(s.condition) ? '#ef444433' : '#10b98133'}`,
-          display: 'flex', gap: 10, alignItems: 'flex-start',
-        }}>
-          <span style={{ fontSize: 18, flexShrink: 0 }}>
-            {['Cyclone Alert','Thunderstorm','Heavy Rain','Heatwave'].includes(s.condition) ? '⚠️' : '✅'}
-          </span>
-          <div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 12, color: ['Cyclone Alert','Thunderstorm','Heavy Rain','Heatwave'].includes(s.condition) ? '#ef4444' : '#10b981', marginBottom: 4 }}>
-              IMD Advisory
-            </div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: '#94a3b8', lineHeight: 1.6 }}>
-              {['Cyclone Alert','Thunderstorm','Heavy Rain'].includes(s.condition)
-                ? 'Citizens advised to stay indoors. Avoid coastal areas and low-lying regions. Emergency services on standby.'
-                : s.condition === 'Heatwave'
-                ? 'Stay hydrated. Avoid outdoor activity between 12–4 PM. Ensure elderly and children are protected from heat.'
-                : s.condition === 'Snowfall'
-                ? 'Tourists advised to check road conditions. Mountain passes may be closed. Carry warm clothing.'
-                : 'Weather conditions are normal. No special advisory issued at this time. Stay updated via IMD.'}
-            </div>
+      <div className="space-y-4 p-6 sm:p-7">
+        <div>
+          <div className="mb-2 flex items-center gap-2 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+            <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
+            Today&apos;s Weather Bulletin
           </div>
+          <p className="rounded-xl border border-border bg-background/60 p-4 text-body-sm leading-relaxed text-foreground">
+            {s.news}
+          </p>
+        </div>
+
+        <div
+          className={`rounded-xl border p-4 ${
+            severe
+              ? 'border-red-500/30 bg-red-500/8'
+              : 'border-border bg-stage/50'
+          }`}
+        >
+          <div
+            className={`mb-1 font-mono text-micro font-semibold uppercase tracking-[0.08em] ${
+              severe ? 'text-red-600 dark:text-red-400' : 'text-foreground'
+            }`}
+          >
+            IMD Advisory
+          </div>
+          <p className="text-caption leading-relaxed text-muted-foreground">
+            {['Cyclone Alert', 'Thunderstorm', 'Heavy Rain'].includes(s.condition)
+              ? 'Citizens advised to remain indoors. Avoid coastal belts and low-lying stretches.'
+              : s.condition === 'Heatwave'
+                ? 'Stay hydrated and avoid direct sun between 12:00 and 16:00 local time.'
+                : s.condition === 'Snowfall'
+                  ? 'Check highway advisories before travel across high mountain passes.'
+                  : 'Conditions remain stable across reporting districts. No special advisory active.'}
+          </p>
         </div>
       </div>
-    </motion.div>
-  );
+    </div>
+  )
 }
 
-function StateWeatherNews({ isMobile }) {
-  const [selectedState, setSelectedState] = useState(null);
-  const [selectedRegion, setSelectedRegion] = useState('All');
-  const [searchText, setSearchText] = useState('');
+function StateWeatherNews() {
+  const [selectedState, setSelectedState] = useState(null)
+  const [selectedRegion, setSelectedRegion] = useState('All')
+  const [searchText, setSearchText] = useState('')
 
-  const stateData = selectedState ? INDIA_STATES.find(s => s.state === selectedState) : null;
+  const { data: batchWeather } = useQuery({
+    queryKey: ['all-states-weather'],
+    queryFn: fetchAllStatesWeather,
+    staleTime: 15 * 60 * 1000,
+    retry: 1,
+  })
+
+  const stateList = useMemo(
+    () => (batchWeather?.states?.length ? batchWeather.states : INDIA_STATES),
+    [batchWeather]
+  )
+
+  const stateData = selectedState ? stateList.find((s) => s.state === selectedState) : null
 
   const filtered = useMemo(() => {
-    return INDIA_STATES.filter(s => {
-      const regionOk = selectedRegion === 'All' || s.region === selectedRegion;
-      const searchOk = !searchText || s.state.toLowerCase().includes(searchText.toLowerCase()) || s.condition.toLowerCase().includes(searchText.toLowerCase());
-      return regionOk && searchOk;
-    });
-  }, [selectedRegion, searchText]);
+    return stateList.filter((s) => {
+      const regionOk = selectedRegion === 'All' || s.region === selectedRegion
+      const searchOk =
+        !searchText ||
+        s.state.toLowerCase().includes(searchText.toLowerCase()) ||
+        s.condition.toLowerCase().includes(searchText.toLowerCase()) ||
+        (s.capital || '').toLowerCase().includes(searchText.toLowerCase())
+      return regionOk && searchOk
+    })
+  }, [stateList, selectedRegion, searchText])
 
   const handleSelectState = (stateName) => {
-    setSelectedState(stateName);
-    setSearchText('');
-  };
+    setSelectedState(stateName)
+    setSearchText('')
+  }
 
   return (
-    <div style={{ marginTop: 32 }}>
-      {/* Section Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <div style={{ width: 4, height: 28, background: 'linear-gradient(180deg, #38bdf8, #0ea5e9)', borderRadius: 2 }} />
+    <section className="mt-10">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>
-            🗺️ India State Weather Monitor
+          <h2 className="font-display text-[clamp(1.25rem,1.05rem+0.9vw,1.625rem)] leading-[1.1] tracking-[-0.02em] text-foreground">
+            India State Weather Monitor
           </h2>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', marginTop: 2 }}>
-            Select any state to view today's full weather report
-          </div>
+          <p className="mt-1 text-body-sm text-muted-foreground">
+            Select any state or union territory to inspect regional conditions and alerts.
+          </p>
         </div>
-        {selectedState && (
-          <button onClick={() => setSelectedState(null)} style={{
-            marginLeft: 'auto', background: 'rgba(255,255,255,0.05)',
-            border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8',
-            padding: '6px 14px', borderRadius: 100, cursor: 'pointer',
-            fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11,
-          }}>← All States</button>
-        )}
+        {selectedState ? (
+          <Button variant="outline" size="sm" onClick={() => setSelectedState(null)}>
+            ← All states
+          </Button>
+        ) : null}
       </div>
 
-      {/* ── State Selector: scrollable pill list ── */}
-      <div style={{
-        padding: '12px 16px', marginBottom: 20,
-        background: 'var(--bg-card)', borderRadius: 14,
-        border: '1px solid var(--glass-border)',
-      }}>
-        {/* Top row: Search + Region quick-filter */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
-          <div style={{ position: 'relative', flexShrink: 0 }}>
-            <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 13, opacity: 0.6 }}>🔍</span>
-            <input
-              type="text"
-              placeholder="Search state…"
-              value={searchText}
-              onChange={e => { setSearchText(e.target.value); setSelectedState(null); }}
-              style={{
-                background: 'var(--bg-card-solid)', border: '1px solid var(--border)',
-                color: 'var(--text-primary)', padding: '7px 14px 7px 32px', borderRadius: 100,
-                fontFamily: 'var(--font-ui)', fontSize: 12, width: isMobile ? 150 : 200, outline: 'none',
-              }}
-            />
-          </div>
-          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-            {REGIONS.map(r => (
-              <button key={r} onClick={() => { setSelectedRegion(r); setSelectedState(null); }} style={{
-                fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10,
-                padding: '4px 10px', borderRadius: 100, cursor: 'pointer',
-                background: !selectedState && selectedRegion === r ? '#0ea5e9' : 'rgba(255,255,255,0.04)',
-                color: !selectedState && selectedRegion === r ? '#fff' : '#9090b0',
-                border: `1px solid ${!selectedState && selectedRegion === r ? '#0ea5e9' : 'rgba(255,255,255,0.08)'}`,
-                transition: 'all 0.15s',
-              }}>{r}</button>
-            ))}
+      <div className="mb-5 rounded-2xl border border-border bg-surface p-4">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <input
+            type="text"
+            placeholder="Search state or condition…"
+            value={searchText}
+            onChange={(e) => {
+              setSearchText(e.target.value)
+              setSelectedState(null)
+            }}
+            className="h-9 w-full rounded-full border border-border bg-background px-3.5 text-caption text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none sm:w-56"
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {REGIONS.map((r) => {
+              const active = !selectedState && selectedRegion === r
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => {
+                    setSelectedRegion(r)
+                    setSelectedState(null)
+                  }}
+                  className={`rounded-full border px-3 py-1 text-micro font-medium transition-colors ${
+                    active
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {r}
+                </button>
+              )
+            })}
           </div>
         </div>
 
-        {/* State pills — scrollable row */}
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
-          <style>{`.state-pills::-webkit-scrollbar { display: none; }`}</style>
-          {INDIA_STATES.map(s => {
-            const color = COND_COLOR[s.condition] || '#94a3b8';
-            const isActive = selectedState === s.state;
+        <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-1">
+          {stateList.map((s) => {
+            const isActive = selectedState === s.state
             return (
-              <button key={s.state} onClick={() => handleSelectState(s.state)} style={{
-                flexShrink: 0, fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11,
-                padding: '6px 14px', borderRadius: 100, cursor: 'pointer', whiteSpace: 'nowrap',
-                background: isActive ? color : 'rgba(255,255,255,0.04)',
-                color: isActive ? '#fff' : '#9090b0',
-                border: `1px solid ${isActive ? color : 'rgba(255,255,255,0.08)'}`,
-                boxShadow: isActive ? `0 4px 16px ${color}44` : 'none',
-                transition: 'all 0.15s',
-              }}>
-                {COND_EMOJI[s.condition]} {s.state}
+              <button
+                key={s.state}
+                type="button"
+                onClick={() => handleSelectState(s.state)}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-micro font-medium transition-colors ${
+                  isActive
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {s.state}
               </button>
-            );
+            )
           })}
         </div>
       </div>
 
-      {/* ── Content Area ── */}
-      <AnimatePresence mode="wait">
-        {stateData ? (
-          // SINGLE STATE: Full detail view
-          <StateDetailCard key={stateData.state} s={stateData} onBack={() => setSelectedState(null)} />
-        ) : (
-          // ALL STATES: Grid with compact cards
-          <motion.div
-            key="grid"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))',
-              gap: 12,
-            }}
-          >
-            {filtered.map((s, idx) => {
-              const color = COND_COLOR[s.condition] || '#94a3b8';
-              return (
-                <motion.div
-                  key={s.state}
-                  layout
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.015, duration: 0.2 }}
-                  onClick={() => handleSelectState(s.state)}
-                  whileHover={{ y: -3, borderColor: color + '55', boxShadow: `0 6px 20px ${color}18` }}
-                  style={{
-                    padding: '14px 16px', borderRadius: 14, cursor: 'pointer',
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--glass-border)',
-                    transition: 'all 0.2s',
-                    display: 'flex', alignItems: 'center', gap: 14,
-                  }}
-                >
-                  <div style={{
-                    width: 46, height: 46, borderRadius: 12, flexShrink: 0,
-                    background: `${color}18`, border: `1px solid ${color}33`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
-                  }}>
-                    {COND_EMOJI[s.condition] || '🌡️'}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 13, color: 'var(--text-primary)' }}>{s.state}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                      <span style={{
-                        fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 9,
-                        padding: '1px 6px', borderRadius: 100,
-                        background: `${color}22`, color, border: `1px solid ${color}44`,
-                      }}>{s.condition}</span>
-                      <span style={{ fontSize: 10, color: '#475569', fontFamily: 'var(--font-ui)' }}>
-                        💧{s.humidity}%  💨{s.wind}km/h
+      {stateData ? (
+        <StateDetailCard s={stateData} onBack={() => setSelectedState(null)} />
+      ) : (
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((s) => {
+            const color = COND_COLOR[s.condition] || '#94a3b8'
+            return (
+              <button
+                key={s.state}
+                type="button"
+                onClick={() => handleSelectState(s.state)}
+                className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4 text-left transition-colors hover:border-foreground/30 hover:bg-accent/45"
+              >
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-stage text-xl">
+                  {COND_EMOJI[s.condition] || '🌡️'}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-body-sm font-medium text-foreground">{s.state}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="rounded-full border px-2 py-0.5 font-mono text-[10px]"
+                      style={{
+                        borderColor: `${color}55`,
+                        color,
+                      }}
+                    >
+                      {s.condition}
+                    </span>
+                    {s.usAqi != null ? (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${aqiBadgeClass(s.usAqi)}`}
+                      >
+                        AQI {s.usAqi}
                       </span>
-                    </div>
-                    <div style={{
-                      fontFamily: 'var(--font-ui)', fontSize: 11, color: '#475569',
-                      marginTop: 4, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis',
-                    }}>{s.news}</div>
+                    ) : null}
+                    <span className="font-mono text-micro text-muted-foreground tabular-nums">
+                      {s.humidity}% · {s.wind}km/h
+                    </span>
                   </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: 'var(--text-primary)' }}>{s.temp}°C</div>
-                    <div style={{ fontSize: 9, color: '#334155', fontFamily: 'var(--font-ui)', marginTop: 4 }}>Tap for details →</div>
+                  <div className="mt-1 truncate text-caption text-muted-foreground">{s.news}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="font-display text-xl font-medium text-foreground tabular-nums">
+                    {s.temp}°C
                   </div>
-                </motion.div>
-              );
-            })}
-            {filtered.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '48px 0', color: '#475569', fontFamily: 'var(--font-ui)', gridColumn: '1/-1' }}>
-                <div style={{ fontSize: 40 }}>🌐</div>
-                <div style={{ marginTop: 12, fontSize: 14 }}>No states match your search</div>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+                  <div className="font-mono text-[10px] text-muted-foreground">Details →</div>
+                </div>
+              </button>
+            )
+          })}
+          {filtered.length === 0 ? (
+            <div className="col-span-full py-12 text-center font-mono text-caption text-muted-foreground">
+              No states match your search
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  )
 }
-
 
 const CITIES = [
-  { key: 'delhi', label: 'New Delhi', icon: '🏛️', pos: [28.61, 77.21] },
-  { key: 'mumbai', label: 'Mumbai', icon: '🌊', pos: [19.07, 72.87] },
-  { key: 'bengaluru', label: 'Bengaluru', icon: '🌿', pos: [12.97, 77.59] },
-  { key: 'chennai', label: 'Chennai', icon: '🌴', pos: [13.08, 80.27] },
-  { key: 'kolkata', label: 'Kolkata', icon: '🎭', pos: [22.57, 88.36] },
-  { key: 'hyderabad', label: 'Hyderabad', icon: '💎', pos: [17.38, 78.48] },
-  { key: 'pune', label: 'Pune', icon: '🏔️', pos: [18.52, 73.86] },
-  { key: 'ahmedabad', label: 'Ahmedabad', icon: '🏺', pos: [23.04, 72.56] },
-  { key: 'jaipur', label: 'Jaipur', icon: '🏰', pos: [26.92, 75.78] },
-  { key: 'srinagar', label: 'Srinagar', icon: '❄️', pos: [34.08, 74.79] },
-];
-
-function useIsMobile(bp = 768) {
-  const [is, setIs] = useState(window.innerWidth < bp);
-  useEffect(() => {
-    const h = () => setIs(window.innerWidth < bp);
-    window.addEventListener('resize', h);
-    return () => window.removeEventListener('resize', h);
-  }, [bp]);
-  return is;
-}
+  { key: 'delhi', label: 'New Delhi', pos: [28.61, 77.21] },
+  { key: 'mumbai', label: 'Mumbai', pos: [19.07, 72.87] },
+  { key: 'bengaluru', label: 'Bengaluru', pos: [12.97, 77.59] },
+  { key: 'chennai', label: 'Chennai', pos: [13.08, 80.27] },
+  { key: 'kolkata', label: 'Kolkata', pos: [22.57, 88.36] },
+  { key: 'hyderabad', label: 'Hyderabad', pos: [17.38, 78.48] },
+  { key: 'pune', label: 'Pune', pos: [18.52, 73.86] },
+  { key: 'ahmedabad', label: 'Ahmedabad', pos: [23.04, 72.56] },
+  { key: 'jaipur', label: 'Jaipur', pos: [26.92, 75.78] },
+  { key: 'srinagar', label: 'Srinagar', pos: [34.08, 74.79] },
+]
 
 function StatMini({ label, value, unit }) {
   return (
-    <div style={{
-      flex: 1, padding: '10px 8px', borderRadius: 'var(--radius-sm)', textAlign: 'center',
-      background: 'rgba(255,102,0,0.04)', border: '1px solid rgba(255,102,0,0.08)',
-      minWidth: 70,
-    }}>
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 9, color: 'var(--text-muted)', marginBottom: 4, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
-        {value}<span style={{ fontSize: 11, color: '#9090b0' }}>{unit}</span>
+    <div className="flex-1 rounded-xl border border-border/80 bg-background/55 px-2 py-2.5 text-center backdrop-blur-sm">
+      <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-muted-foreground">{label}</div>
+      <div className="mt-0.5 font-mono text-body font-semibold text-foreground tabular-nums">
+        {value}
+        <span className="text-micro font-normal text-muted-foreground">{unit}</span>
       </div>
     </div>
-  );
+  )
 }
 
-function WeatherMap({ activeCity, apiCoords, height = '100%' }) {
-  const isMobile = useIsMobile();
-  
-  // Prioritize API geocoded coordinates, fallback to preset CITIES, or India default
-  const cityObj = CITIES.find(c => c.key === activeCity);
-  const coords = { 
-    lat: apiCoords?.lat || cityObj?.pos[0] || 21.5, 
-    lon: apiCoords?.lon || cityObj?.pos[1] || 80.0, 
-    zoom: isMobile ? 6 : 7 
-  };
+function WeatherFly({ lat, lon, activeCity }) {
+  const map = useMap()
+  useEffect(() => {
+    if (activeCity === 'delhi' && lat === 28.6139) {
+      map.setView([22.6, 82.8], 4.5)
+      return
+    }
+    if (lat && lon) {
+      map.flyTo([lat, lon], 5.6, { duration: 0.65 })
+    }
+  }, [map, lat, lon, activeCity])
+  return null
+}
+
+function makeTempPin(temp, usAqi, isSelected = false) {
+  const aqiBg =
+    usAqi == null ? '#3b82f6' : usAqi <= 50 ? '#16a34a' : usAqi <= 100 ? '#d97706' : '#dc2626'
+  return L.divIcon({
+    className: '',
+    iconSize: [54, 24],
+    iconAnchor: [27, 12],
+    html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:${isSelected ? '#0b0b0c' : 'rgba(255,255,255,0.92)'};color:${isSelected ? '#ffffff' : '#0b0b0c'};border:1.5px solid ${aqiBg};font:600 11px/1.2 'Geist Mono',monospace;box-shadow:0 2px 6px rgba(0,0,0,0.22);white-space:nowrap;"><span>${temp}°</span><span style="width:6px;height:6px;border-radius:999px;background:${aqiBg};display:inline-block;"></span></div>`,
+  })
+}
+
+function WeatherMap({ activeCity, apiCoords, statesData = [], isDark = false, onSelectCity }) {
+  const [mapMode, setMapMode] = useState('native')
+  const cityObj = CITIES.find((c) => c.key === activeCity)
+  const coords = {
+    lat: apiCoords?.lat || cityObj?.pos[0] || 22.6,
+    lon: apiCoords?.lon || cityObj?.pos[1] || 80.5,
+    zoom: 5.5,
+  }
+
+  const { data: indiaStatesGeo } = useQuery({
+    queryKey: ['india-states-geojson'],
+    queryFn: () => fetch('/india-states.geojson').then((r) => (r.ok ? r.json() : null)),
+    staleTime: Infinity,
+  })
 
   return (
-    <div className="card card-static" style={{ overflow: 'hidden', height, width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
-      <div style={{
-        padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12,
-        borderBottom: '1px solid rgba(255,102,0,0.08)'
-      }}>
-        <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#FF6600' }}>
-          🌤️ INTERACTIVE WEATHER GLOBE
+    <div className="flex min-h-[420px] w-full flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:min-h-[680px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <span className="font-mono text-micro uppercase tracking-[0.08em] text-foreground">
+          {mapMode === 'native' ? 'Live India Temp & AQI Map' : 'Windy ECMWF Radar'}
         </span>
-        <span className="hide-mobile" style={{ marginLeft: 'auto', fontFamily: 'var(--font-ui)', fontSize: 10, color: '#565680' }}>
-          Powered by Windy API
-        </span>
+        <div className="inline-flex rounded-full border border-border bg-stage p-0.5 font-mono text-[10px]">
+          <button
+            type="button"
+            onClick={() => setMapMode('native')}
+            className={`rounded-full px-2.5 py-0.5 transition-colors ${
+              mapMode === 'native'
+                ? 'bg-foreground text-background'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Temp &amp; AQI
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapMode('windy')}
+            className={`rounded-full px-2.5 py-0.5 transition-colors ${
+              mapMode === 'windy'
+                ? 'bg-foreground text-background'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Windy Radar
+          </button>
+        </div>
       </div>
-      
-      <div style={{ width: '100%', flex: 1, background: '#111' }}>
-        <iframe 
-          width="100%" 
-          height="100%" 
-          src={`https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=${coords.zoom}&overlay=wind&product=ecmwf&level=surface&lat=${coords.lat}&lon=${coords.lon}&detailLat=${coords.lat}&detailLon=${coords.lon}&detail=true&marker=true&message=true`}
-          frameBorder="0"
-          title="Interactive Weather Map"
-          style={{ border: 'none' }}
-        ></iframe>
-      </div>
+
+      {mapMode === 'windy' ? (
+        <div className="flex-1 bg-stage">
+          <iframe
+            width="100%"
+            height="100%"
+            src={`https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=${Math.round(coords.zoom)}&overlay=wind&product=ecmwf&level=surface&lat=${coords.lat}&lon=${coords.lon}&detailLat=${coords.lat}&detailLon=${coords.lon}&detail=true&marker=true`}
+            title="Interactive Weather Map"
+            className="block size-full min-h-[380px] border-0 lg:min-h-[630px]"
+          />
+        </div>
+      ) : (
+        <div className="relative min-h-[380px] flex-1 lg:min-h-[630px]">
+          <MapContainer
+            center={[22.6, 82.8]}
+            zoom={4.5}
+            zoomSnap={0.25}
+            style={{ height: '100%', width: '100%', minHeight: 380 }}
+            minZoom={4}
+            maxZoom={10}
+            attributionControl={false}
+            whenReady={(m) => setTimeout(() => m.target.invalidateSize(), 100)}
+          >
+            <WeatherFly lat={coords.lat} lon={coords.lon} activeCity={activeCity} />
+            <TileLayer
+              zIndex={1}
+              url={
+                isDark
+                  ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+                  : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+              }
+            />
+            <Pane name="wx-labels" style={{ zIndex: 420, pointerEvents: 'none' }}>
+              <TileLayer
+                url={
+                  isDark
+                    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+                    : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+                }
+              />
+            </Pane>
+            {indiaStatesGeo ? (
+              <GeoJSON
+                key={`wx-geo-${isDark ? 'd' : 'l'}`}
+                data={indiaStatesGeo}
+                interactive={false}
+                style={{
+                  fillColor: isDark ? '#38bdf8' : '#0284c7',
+                  fillOpacity: 0.05,
+                  color: isDark ? '#64748b' : '#475569',
+                  weight: 1,
+                }}
+              />
+            ) : null}
+            {statesData.map((s) => (
+              <Marker
+                key={s.state}
+                position={[s.lat, s.lon]}
+                icon={makeTempPin(
+                  s.temp,
+                  s.usAqi,
+                  Math.abs(s.lat - coords.lat) < 0.35 && Math.abs(s.lon - coords.lon) < 0.35
+                )}
+                eventHandlers={{
+                  click: () => onSelectCity?.(s.capital || s.state),
+                }}
+              >
+                <Popup>
+                  <div className="min-w-[160px] font-sans">
+                    <div className="text-caption font-semibold">
+                      {s.capital} ({s.state})
+                    </div>
+                    <div className="mt-1 font-mono text-micro">
+                      {s.emoji} {s.temp}°C · {s.condition}
+                    </div>
+                    {s.usAqi != null ? (
+                      <div className="mt-0.5 font-mono text-micro text-muted-foreground">
+                        US AQI: {s.usAqi} ({s.aqiLabel}) · PM2.5 {s.pm25}
+                      </div>
+                    ) : null}
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+          </MapContainer>
+        </div>
+      )}
     </div>
-  );
+  )
 }
 
 export default function Weather() {
-  const [city, setCity] = useState('delhi');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [cityDataMap, setCityDataMap] = useState({});
-  const isMobile = useIsMobile();
-  const { theme } = useStore();
-  const isDark = theme === 'dark';
+  const [city, setCity] = useState('delhi')
+  const [searchQuery, setSearchQuery] = useState('')
+  const { theme } = useStore()
+  const isDark = theme === 'dark'
 
   const handleSearch = (e) => {
-    e.preventDefault();
+    e.preventDefault()
     if (searchQuery.trim()) {
-      setCity(searchQuery.trim().toLowerCase());
-      setSearchQuery('');
+      setCity(searchQuery.trim().toLowerCase())
+      setSearchQuery('')
     }
-  };
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ['weather', city],
-    queryFn: async () => {
-      const d = await fetchWeather(city);
-      setCityDataMap(prev => ({ ...prev, [city]: d }));
-      return d;
-    },
+    queryFn: () => fetchWeather(city),
     staleTime: 10 * 60 * 1000,
-  });
+  })
+
+  const { data: batchStatesWeather } = useQuery({
+    queryKey: ['all-states-weather'],
+    queryFn: fetchAllStatesWeather,
+    staleTime: 15 * 60 * 1000,
+  })
+
+  const tempRange = data?.daily?.length
+    ? Math.max(10, Math.max(...data.daily.map((d) => d.max)) - Math.min(...data.daily.map((d) => d.min)))
+    : 20
+
+  const weatherCode = data?.current?.code ?? 0
+  const stageGradient = [0, 1].includes(weatherCode)
+    ? 'from-amber-500/80 via-orange-600/80 to-stone-900'
+    : [2, 3, 45, 48].includes(weatherCode)
+      ? 'from-slate-600 via-slate-700 to-slate-900'
+      : 'from-sky-700 via-blue-800 to-slate-950'
 
   return (
-    <motion.div variants={pv} initial="initial" animate="animate" exit="exit">
+    <div className="min-w-0">
+      <div className="sticky top-16 z-20 border-b border-rail bg-background/85 backdrop-blur-md">
+        <div className="flex min-w-0 flex-col gap-2.5 px-4 py-3 sm:px-8 md:flex-row md:items-center">
+          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            {CITIES.map((c) => {
+              const active = city === c.key
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => setCity(c.key)}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-caption font-medium transition-colors ${
+                    active
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              )
+            })}
+          </div>
 
-      {/* ── City Selector strip ── */}
-      <div style={{
-        padding: isMobile ? '8px 10px' : '10px 24px',
-        display: 'flex', alignItems: 'center', gap: 6,
-        overflowX: 'auto', overflowY: 'hidden',
-        WebkitOverflowScrolling: 'touch',
-        scrollbarWidth: 'none',
-        background: 'var(--bg-card)', borderBottom: '1px solid rgba(255,102,0,0.08)',
-        position: 'sticky', top: 106, zIndex: 20,
-      }}>
-        <style>{`.weather-strip::-webkit-scrollbar { display: none; }`}</style>
-        <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10, color: '#FF6600', letterSpacing: '0.1em', flexShrink: 0 }}>
-          🌏 CITY
-        </span>
-        {CITIES.map(c => (
-          <motion.button key={c.key} onClick={() => setCity(c.key)}
-            whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            style={{
-              fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11,
-              padding: '5px 12px', borderRadius: 100, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-              background: city === c.key ? '#FF6600' : 'var(--bg-card-solid)',
-              color: city === c.key ? 'white' : 'var(--text-secondary)',
-              border: `1px solid ${city === c.key ? '#FF6600' : 'rgba(255,102,0,0.1)'}`,
-              boxShadow: city === c.key ? '0 4px 14px rgba(255,102,0,0.3)' : 'none',
-              transition: 'all 0.15s',
-            }}>
-            {c.icon} {c.label}
-          </motion.button>
-        ))}
-        {/* Custom City Search Input */}
-        <form onSubmit={handleSearch} style={{ display: 'flex', alignItems: 'center', marginLeft: isMobile ? 0 : 'auto', position: 'relative' }}>
-          <input 
-            type="text" 
-            placeholder="Search any city..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              background: 'var(--bg-card-solid)', border: '1px solid rgba(255,102,0,0.2)',
-              color: 'var(--text-primary)', padding: '6px 14px 6px 32px', borderRadius: 100,
-              fontFamily: 'var(--font-ui)', fontSize: 13, width: isMobile ? 140 : 180,
-              outline: 'none', transition: 'all 0.2s'
-            }}
-          />
-          <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 12, opacity: 0.7 }}>🔍</span>
-          <button type="submit" style={{ display: 'none' }}></button>
-        </form>
+          <form onSubmit={handleSearch} className="shrink-0">
+            <input
+              type="text"
+              placeholder="Search any city…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-9 w-full rounded-full border border-border bg-surface px-3.5 text-caption text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none md:w-48"
+            />
+          </form>
+        </div>
       </div>
 
-      <div className="page" style={{ maxWidth: '100%', padding: isMobile ? '16px 12px' : '24px 32px' }}>
-        <AnimatePresence mode="wait">
-          <motion.div key={city}
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}>
-
-            {isLoading ? (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr' : '280px 1fr',
-                gap: 16, marginBottom: 20,
-              }}>
-                {[0, 1].map(i => (
-                  <div key={i} className="skeleton" style={{ height: isMobile ? 200 : 320 }} />
-                ))}
+      <div className="page">
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="skeleton h-[380px] rounded-2xl" />
+            <div className="skeleton h-[380px] rounded-2xl" />
+          </div>
+        ) : data ? (
+          <div className="grid min-w-0 grid-cols-1 items-stretch gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-5">
+              <div className={`rounded-[28px] bg-gradient-to-br ${stageGradient} p-4`}>
+                <GlassCard
+                  variant="clear"
+                  tint={0.78}
+                  optics={{ frostMix: 0.96, bendDepth: 0.15 }}
+                  className="p-5 text-center text-foreground"
+                >
+                  <div className="mb-1 text-5xl leading-none">{data.current.emoji}</div>
+                  <div className="mt-2 font-display text-6xl leading-none tracking-tight text-foreground tabular-nums">
+                    <NumberFlow value={data.current.temp} suffix="°C" />
+                  </div>
+                  <div className="mt-2 text-body font-medium text-foreground">{data.city}</div>
+                  <div className="mt-0.5 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                    {data.current.label}
+                  </div>
+                  <div className="mt-5 flex gap-2">
+                    <StatMini label="Feels" value={data.current.feelsLike} unit="°C" />
+                    <StatMini label="Humid" value={data.current.humidity} unit="%" />
+                    <StatMini label="Wind" value={data.current.wind} unit="km/h" />
+                    {data.current.usAqi != null ? (
+                      <StatMini label="US AQI" value={data.current.usAqi} unit="" />
+                    ) : null}
+                  </div>
+                  {(data.current.sunrise || data.current.pm25 != null) ? (
+                    <div className="mt-2.5 flex flex-wrap justify-center gap-3 font-mono text-[10px] text-muted-foreground">
+                      {data.current.pm25 != null ? <span>PM2.5 {data.current.pm25} µg/m³ ({data.current.aqiLabel})</span> : null}
+                      {data.current.uvMax != null ? <span>UV {data.current.uvMax}</span> : null}
+                      {data.current.sunrise ? <span>☀ {data.current.sunrise}–{data.current.sunset}</span> : null}
+                    </div>
+                  ) : null}
+                </GlassCard>
               </div>
-            ) : data ? (
-              <>
-                {/* ── Dashboard Grid ── */}
-                <div style={{
-                  display: 'flex',
-                  flexDirection: isMobile ? 'column' : 'row',
-                  gap: 16, marginBottom: 20,
-                  alignItems: 'stretch'
-                }}>
 
-                  {/* ── Left Column: Data ── */}
-                  <div style={{
-                    display: 'flex', flexDirection: 'column', gap: 16,
-                    width: isMobile ? '100%' : 300, flexShrink: 0
-                  }}>
-                    {/* Current Weather Card */}
-                    <div className="card" style={{
-                      padding: isMobile ? '20px 16px' : '28px 24px',
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
-                      background: (() => {
-                        const code = data.current.code || 0;
-                        if ([0, 1].includes(code)) return isDark ? 'linear-gradient(160deg, rgba(234, 88, 12, 0.25), rgba(15, 10, 10, 0.95))' : 'linear-gradient(160deg, rgba(234, 88, 12, 0.15), rgba(255,248,240,0.95))'; // Sunny
-                        if ([2, 3, 45, 48].includes(code)) return isDark ? 'linear-gradient(160deg, rgba(71, 85, 105, 0.3), rgba(12, 12, 26, 0.95))' : 'linear-gradient(160deg, rgba(71, 85, 105, 0.1), rgba(245,243,240,0.95))'; // Cloudy/Fog
-                        return isDark ? 'linear-gradient(160deg, rgba(14, 116, 144, 0.35), rgba(8, 15, 30, 0.95))' : 'linear-gradient(160deg, rgba(14, 116, 144, 0.12), rgba(240,248,250,0.95))'; // Rain/Others
-                      })(),
-                      boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.05)',
-                    }}>
-                      <motion.div
-                        animate={{ scale: [1, 1.06, 1], rotate: [0, 2, -2, 0] }}
-                        transition={{ duration: 4, repeat: Infinity }}
-                        style={{ fontSize: isMobile ? 64 : 88, lineHeight: 1, marginBottom: 8, filter: 'drop-shadow(0 10px 15px rgba(0,0,0,0.3))' }}>
-                        {data.current.emoji}
-                      </motion.div>
-                      <div style={{ fontFamily: 'var(--font-display)', fontSize: isMobile ? 48 : 64, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1, textShadow: '0 4px 12px rgba(0,0,0,0.3)' }}>
-                        {data.current.temp}°C
-                      </div>
-                      <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 20, color: '#FF6600', marginTop: 10, letterSpacing: '0.02em' }}>
-                        {data.city}
-                      </div>
-                      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'rgba(255,255,255,0.6)', marginTop: 4, marginBottom: 20, fontWeight: 500, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                        {data.current.label}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-                        <StatMini label="Feels Like" value={data.current.feelsLike} unit="°C" />
-                        <StatMini label="Humidity" value={data.current.humidity} unit="%" />
-                        <StatMini label="Wind" value={data.current.wind} unit=" km/h" />
-                      </div>
-                    </div>
-
-                    {/* 7-Day Forecast */}
-                    <div className="card card-static" style={{ padding: isMobile ? 14 : 20, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                      <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#FF6600', marginBottom: 14 }}>
-                        📅 7-DAY FORECAST & TREND
-                      </div>
-                      
-                      {/* Trend Chart */}
-                      <div style={{ height: 90, width: '100%', marginBottom: 16 }}>
-                        <ResponsiveContainer>
-                          <AreaChart data={data.daily}>
-                            <defs>
-                              <linearGradient id="colorTemp" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#FF6600" stopOpacity={0.3}/>
-                                <stop offset="95%" stopColor="#FF6600" stopOpacity={0}/>
-                              </linearGradient>
-                            </defs>
-                            <RTooltip 
-                              contentStyle={{ background: 'rgba(12,12,24,0.95)', border: '1px solid rgba(255,102,0,0.2)', borderRadius: 8, padding: '4px 8px' }}
-                              itemStyle={{ color: '#FF6600', fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 14 }}
-                              labelStyle={{ display: 'none' }}
-                              cursor={{ stroke: 'rgba(255,102,0,0.4)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                            />
-                            <Area type="monotone" dataKey="max" stroke="#FF6600" strokeWidth={2} fill="url(#colorTemp)" activeDot={{ r: 4, fill: '#FF6600' }} />
-                          </AreaChart>
-                        </ResponsiveContainer>
-                      </div>
-
-                      {/* Forecast List */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {(data.daily || []).map((day, i) => (
-                          <motion.div key={day.date || i}
-                            initial={{ opacity: 0, x: -8 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.05 }}
-                            whileHover={{ scale: 1.01, backgroundColor: 'rgba(255,102,0,0.06)' }}
-                            style={{
-                              display: 'flex', alignItems: 'center', gap: 10,
-                              padding: isMobile ? '8px 10px' : '9px 14px',
-                              borderRadius: 'var(--radius-sm)',
-                              background: i === 0 ? 'rgba(255,102,0,0.06)' : 'rgba(255,102,0,0.02)',
-                              border: `1px solid ${i === 0 ? 'rgba(255,102,0,0.15)' : 'rgba(255,102,0,0.04)'}`,
-                              transition: 'all 0.2s ease',
-                              cursor: 'default'
-                            }}>
-                            <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: 13, color: i===0 ? '#f0f0f8' : '#9090b0', width: 34, flexShrink: 0 }}>
-                              {i === 0 ? 'Tdy' : new Date(day.date).toLocaleDateString('en-IN', { weekday: 'short' })}
-                            </span>
-                            <span style={{ fontSize: 20, flexShrink: 0 }}>{day.emoji}</span>
-                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                              <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 14, color: '#f0f0f8', minWidth: 32 }}>{day.max}°</span>
-                              <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.04)', overflow: 'hidden' }}>
-                                <motion.div
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${Math.max(20, ((day.max - Math.min(...data.daily.map(d=>d.min))) / 20) * 100)}%` }}
-                                  transition={{ delay: i * 0.05 + 0.3, duration: 0.5 }}
-                                  style={{ height: '100%', borderRadius: 2, background: 'linear-gradient(90deg, #38bdf8, #FF6600)' }}
-                                />
-                              </div>
-                              <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: '#565680', minWidth: 32, textAlign: 'right' }}>{day.min}°</span>
-                            </div>
-                            {day.precip > 0 && (
-                              <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10, color: '#38bdf8', flexShrink: 0 }}>
-                                💧{day.precip}%
-                              </span>
-                            )}
-                          </motion.div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ── Right Column: Interactive Map ── */}
-                  <div style={{ flex: 1, minHeight: isMobile ? 500 : 700, display: 'flex' }}>
-                    <WeatherMap activeCity={city} apiCoords={{ lat: data?.lat, lon: data?.lon }} height="100%" />
-                  </div>
+              <div className="flex flex-1 flex-col rounded-2xl border border-border bg-surface p-5">
+                <div className="mb-3 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                  7-Day Temperature Trend
                 </div>
-              </>
-            ) : null}
-          </motion.div>
-        </AnimatePresence>
 
-        {/* ── India State Weather News ── */}
-        <StateWeatherNews isMobile={isMobile} />
+                <div className="mb-4 h-24 w-full">
+                  <ResponsiveContainer>
+                    <AreaChart data={data.daily}>
+                      <defs>
+                        <linearGradient id="colorTemp" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <RTooltip
+                        contentStyle={{
+                          background: isDark ? '#121315' : '#ffffff',
+                          border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.12)',
+                          borderRadius: 8,
+                          padding: '4px 8px',
+                          fontSize: 12,
+                        }}
+                        labelStyle={{ display: 'none' }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="max"
+                        stroke="#3b82f6"
+                        strokeWidth={2}
+                        fill="url(#colorTemp)"
+                        isAnimationActive={false}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
 
+                <div className="flex flex-col gap-2">
+                  {(data.daily || []).map((day, i) => {
+                    const minAll = Math.min(...data.daily.map((d) => d.min))
+                    const pctWidth = Math.min(100, Math.max(20, ((day.max - minAll) / tempRange) * 100))
+                    return (
+                      <div
+                        key={day.date || i}
+                        className="flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2"
+                      >
+                        <span className="w-9 shrink-0 font-mono text-micro text-muted-foreground">
+                          {i === 0
+                            ? 'Today'
+                            : new Date(day.date).toLocaleDateString('en-IN', { weekday: 'short' })}
+                        </span>
+                        <span className="shrink-0 text-base">{day.emoji}</span>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="min-w-7 font-mono text-caption font-medium text-foreground tabular-nums">
+                            {day.max}°
+                          </span>
+                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-border">
+                            <div
+                              className="h-full rounded-full bg-foreground"
+                              style={{ width: `${pctWidth}%` }}
+                            />
+                          </div>
+                          <span className="min-w-7 text-right font-mono text-caption text-muted-foreground tabular-nums">
+                            {day.min}°
+                          </span>
+                        </div>
+                        {day.precip > 0 ? (
+                          <span className="shrink-0 font-mono text-micro text-sky-600 dark:text-sky-400 tabular-nums">
+                            {day.precip}%
+                          </span>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <WeatherMap
+              activeCity={city}
+              apiCoords={{ lat: data?.lat, lon: data?.lon }}
+              statesData={batchStatesWeather?.states || []}
+              isDark={isDark}
+              onSelectCity={(c) => setCity(String(c).toLowerCase())}
+            />
+          </div>
+        ) : null}
+
+        <StateWeatherNews />
       </div>
-    </motion.div>
-  );
+    </div>
+  )
 }

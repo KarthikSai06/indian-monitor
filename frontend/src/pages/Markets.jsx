@@ -1,5 +1,6 @@
+import { MotionButton, MotionCard, AppCard } from '../components/ui/GlassUI';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { fetchMarkets, fetchLiveMarkets } from '../lib/api';
@@ -12,14 +13,14 @@ function PriceCell({ value, prev }) {
   const up = value > prev;
   const same = value === prev;
   return (
-    <motion.span
+    <Motion.span
       key={value}
       animate={{ color: same ? 'var(--text-primary)' : up ? '#22c55e' : '#ef4444' }}
       transition={{ duration: 0.3 }}
       className="font-rajdhani font-bold"
     >
       {typeof value === 'number' && value > 100 ? value.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : value?.toFixed(2)}
-    </motion.span>
+    </Motion.span>
   );
 }
 
@@ -37,7 +38,6 @@ export default function Markets() {
   // Simulate live updates every 3s
   useEffect(() => {
     if (!data?.indices) return;
-    setLiveIndices(data.indices);
     const iv = setInterval(async () => {
       try {
         const { indices } = await fetchLiveMarkets();
@@ -45,7 +45,9 @@ export default function Markets() {
           setPrevIndices(prev);
           return indices;
         });
-      } catch {}
+      } catch (err) {
+        console.debug(err);
+      }
     }, 3000);
     return () => clearInterval(iv);
   }, [data?.indices]);
@@ -56,7 +58,7 @@ export default function Markets() {
   const goldHistory = data?.goldHistory || [];
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
       {/* Market Strip */}
       <div className="overflow-x-auto px-4 py-2 flex gap-4" style={{ background: 'rgba(12,12,24,0.9)', borderBottom: '1px solid var(--border)' }}>
         {indices.map((idx, i) => {
@@ -78,29 +80,29 @@ export default function Markets() {
         {/* Sub tabs */}
         <div className="flex gap-1 mb-6 p-1 rounded-xl w-fit" style={{ background: 'var(--bg-card2)' }}>
           {SUB_TABS.map(t => (
-            <motion.button
+            <MotionButton
               key={t}
               onClick={() => setTab(t)}
               className="relative px-5 py-2 rounded-lg text-sm font-rajdhani font-bold"
               style={{ color: tab === t ? 'white' : 'var(--text-secondary)' }}
             >
               {tab === t && (
-                <motion.div layoutId="mktTab" className="absolute inset-0 rounded-lg" style={{ background: 'var(--saffron)' }}
+                <Motion.div layoutId="mktTab" className="absolute inset-0 rounded-lg" style={{ background: 'var(--saffron)' }}
                   transition={{ type: 'spring', stiffness: 380, damping: 30 }} />
               )}
               <span className="relative z-10">{t}</span>
-            </motion.button>
+            </MotionButton>
           ))}
         </div>
 
         <AnimatePresence mode="wait">
           {tab === 'Overview' && (
-            <motion.div key="overview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <Motion.div key="overview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
               {indices.map((idx, i) => {
                 const up = idx.pct >= 0;
                 return (
-                  <motion.div key={idx.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+                  <MotionCard key={idx.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.07 }} className="card p-4 text-center">
                     <div className="font-rajdhani font-bold text-xs mb-2" style={{ color: 'var(--text-muted)' }}>{idx.label}</div>
                     <div className="font-bold font-rajdhani text-lg" style={{ color: 'var(--text-primary)' }}>
@@ -109,14 +111,14 @@ export default function Markets() {
                     <div className="text-xs font-rajdhani font-bold mt-1" style={{ color: up ? '#22c55e' : '#ef4444' }}>
                       {up ? '▲' : '▼'} {Math.abs(idx.pct).toFixed(2)}%
                     </div>
-                  </motion.div>
+                  </MotionCard>
                 );
               })}
-            </motion.div>
+            </Motion.div>
           )}
 
           {tab === 'Stocks' && (
-            <motion.div key="stocks" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Motion.div key="stocks" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <div className="card overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
@@ -128,7 +130,7 @@ export default function Markets() {
                   </thead>
                   <tbody>
                     {stocks.map((s, i) => (
-                      <motion.tr
+                      <Motion.tr
                         key={s.symbol}
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -153,22 +155,22 @@ export default function Markets() {
                             </ResponsiveContainer>
                           )}
                         </td>
-                      </motion.tr>
+                      </Motion.tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </motion.div>
+            </Motion.div>
           )}
 
           {tab === 'Heatmap' && (
-            <motion.div key="heatmap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Motion.div key="heatmap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 {heatmap.map((sector, i) => {
                   const up = sector.pct >= 0;
                   const intensity = Math.min(Math.abs(sector.pct) / 3, 1);
                   return (
-                    <motion.div
+                    <Motion.div
                       key={sector.sector}
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -181,16 +183,16 @@ export default function Markets() {
                       <div className="text-lg font-bold font-rajdhani mt-1" style={{ color: up ? '#22c55e' : '#ef4444' }}>
                         {up ? '+' : ''}{sector.pct.toFixed(2)}%
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   );
                 })}
               </div>
-            </motion.div>
+            </Motion.div>
           )}
 
           {tab === 'Gold' && (
-            <motion.div key="gold" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <div className="card p-4">
+            <Motion.div key="gold" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <AppCard className="card p-4">
                 <div className="font-rajdhani font-bold text-sm mb-4" style={{ color: 'var(--saffron)' }}>🥇 GOLD PRICE TREND (30 Days) — ₹ per 10g</div>
                 <ResponsiveContainer width="100%" height={280}>
                   <AreaChart data={goldHistory} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
@@ -207,11 +209,11 @@ export default function Markets() {
                     <Area type="monotone" dataKey="price" stroke="#eab308" strokeWidth={2} fill="url(#goldGrad)" />
                   </AreaChart>
                 </ResponsiveContainer>
-              </div>
-            </motion.div>
+              </AppCard>
+            </Motion.div>
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

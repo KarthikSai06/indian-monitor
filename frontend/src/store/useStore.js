@@ -1,46 +1,77 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 const useStore = create(
   persist(
-    (set) => ({
-      // Language
+    (set, get) => ({
       language: localStorage.getItem('bm_lang') || 'en',
       setLanguage: (lang) => set({ language: lang }),
 
-      // Onboarding
       onboardingDone: false,
       selectedFeatures: [],
       setOnboardingDone: (done) => set({ onboardingDone: done }),
       setSelectedFeatures: (features) => set({ selectedFeatures: features }),
 
-      // Active section
       activeSection: 'news',
       setActiveSection: (section) => set({ activeSection: section }),
 
-      // News cache
       newsCache: {},
-      setNewsCache: (category, data) => set((state) => ({
-        newsCache: { ...state.newsCache, [category]: data },
-      })),
+      setNewsCache: (category, data) =>
+        set((state) => ({
+          newsCache: { ...state.newsCache, [category]: data },
+        })),
 
-      // User prefs
       theme: 'dark',
       setTheme: (t) => set({ theme: t }),
       notifications: true,
       setNotifications: (v) => set({ notifications: v }),
+
+      selectedMapState: '',
+      setSelectedMapState: (name) => set({ selectedMapState: name }),
+
+      bookmarks: [],
+      toggleBookmark: (item) =>
+        set((state) => {
+          const key = item.id || item.link || item.title
+          if (!key) return state
+          const exists = state.bookmarks.some((b) => (b.id || b.link || b.title) === key)
+          if (exists) {
+            return {
+              bookmarks: state.bookmarks.filter((b) => (b.id || b.link || b.title) !== key),
+            }
+          }
+          const next = [
+            {
+              id: item.id || key,
+              kind: item.kind || 'article',
+              title: item.title,
+              subtitle: item.subtitle || item.source || item.state || '',
+              link: item.link || '',
+              route: item.route || '',
+              savedAt: new Date().toISOString(),
+            },
+            ...state.bookmarks,
+          ].slice(0, 60)
+          return { bookmarks: next }
+        }),
+      isBookmarked: (key) => {
+        if (!key) return false
+        return get().bookmarks.some((b) => (b.id || b.link || b.title) === key)
+      },
+      clearBookmarks: () => set({ bookmarks: [] }),
     }),
     {
       name: 'bharat-monitor-store',
-      partialialize: (state) => ({
+      partialize: (state) => ({
         onboardingDone: state.onboardingDone,
         selectedFeatures: state.selectedFeatures,
         language: state.language,
         theme: state.theme,
         notifications: state.notifications,
+        bookmarks: state.bookmarks,
       }),
     }
   )
-);
+)
 
-export default useStore;
+export default useStore

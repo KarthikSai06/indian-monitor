@@ -1,5 +1,6 @@
+import { MotionButton } from '../components/ui/GlassUI';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 
 const pageVariants = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 } };
 
@@ -27,13 +28,13 @@ export default function Webcams() {
   const [expanded, setExpanded] = useState(null);
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
       <h2 className="font-rajdhani font-bold text-xl mb-2" style={{ color: 'var(--saffron)' }}>📷 INDIA LIVE WEBCAMS</h2>
       <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>Live views from iconic Indian monuments and landmarks</p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {WEBCAMS.map((cam, i) => (
-          <motion.div
+          <Motion.div
             key={cam.id}
             layoutId={`webcam-${cam.id}`}
             initial={{ opacity: 0, scale: 0.9 }}
@@ -49,23 +50,23 @@ export default function Webcams() {
               className="relative h-48 flex items-center justify-center"
               style={{ background: `linear-gradient(135deg, ${cam.color}15, var(--bg-card2))` }}
             >
-              <motion.div
+              <Motion.div
                 className="text-7xl"
                 animate={{ scale: [1, 1.05, 1] }}
                 transition={{ duration: 4, repeat: Infinity }}
               >
                 {cam.emoji}
-              </motion.div>
+              </Motion.div>
 
               {/* LIVE badge */}
               <div className="absolute top-3 left-3">
-                <motion.div
+                <Motion.div
                   className="live-badge"
                   animate={{ opacity: [1, 0.5, 1] }}
                   transition={{ duration: 1.4, repeat: Infinity }}
                 >
                   <span className="live-dot" />LIVE
-                </motion.div>
+                </Motion.div>
               </div>
 
               {/* Scan lines overlay for realism */}
@@ -84,21 +85,21 @@ export default function Webcams() {
             <div className="p-4">
               <div className="flex items-center justify-between mb-1">
                 <h3 className="font-rajdhani font-bold" style={{ color: cam.color }}>{cam.name}</h3>
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
+                <MotionButton
+                  
+                  
                   className="text-xs px-2 py-1 rounded font-rajdhani font-semibold"
                   style={{ background: `${cam.color}22`, color: cam.color, border: `1px solid ${cam.color}44` }}
                 >
                   ⛶ Full Screen
-                </motion.button>
+                </MotionButton>
               </div>
               <div className="text-xs font-rajdhani" style={{ color: 'var(--text-muted)' }}>📍 {cam.location}</div>
             </div>
 
             <AnimatePresence>
               {expanded === cam.id && (
-                <motion.div
+                <Motion.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -111,12 +112,12 @@ export default function Webcams() {
                       <span className="font-bold" style={{ color: cam.color }}>Direction: </span> East-facing
                     </div>
                   </div>
-                </motion.div>
+                </Motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

@@ -1,42 +1,53 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react'
 
-export default function StatCard({ label, value, suffix = '', prefix = '', icon = '', color = 'var(--saffron)' }) {
-  const [display, setDisplay] = useState(0);
-  const target = parseFloat(String(value).replace(/,/g, '')) || 0;
+export default function StatCard({
+  label,
+  value,
+  suffix = '',
+  prefix = '',
+  icon = '',
+  color = 'var(--foreground)',
+}) {
+  const target = parseFloat(String(value).replace(/,/g, '')) || 0
+  const [display, setDisplay] = useState(0)
 
   useEffect(() => {
-    let start = 0;
-    const steps = 40;
-    const step = target / steps;
-    let count = 0;
+    let start = 0
+    const steps = 30
+    const step = target / steps
+    let count = 0
     const timer = setInterval(() => {
-      count++;
-      start += step;
-      if (count >= steps) { setDisplay(target); clearInterval(timer); }
-      else setDisplay(start);
-    }, 20);
-    return () => clearInterval(timer);
-  }, [target]);
+      count++
+      start += step
+      if (count >= steps) {
+        setDisplay(target)
+        clearInterval(timer)
+      } else {
+        setDisplay(start)
+      }
+    }, 18)
+    return () => clearInterval(timer)
+  }, [target])
 
-  const formatted = target >= 1000
-    ? Math.round(display).toLocaleString('en-IN')
-    : display.toFixed(target < 10 ? 1 : 0);
+  const formatted =
+    target >= 1000
+      ? Math.round(display).toLocaleString('en-IN')
+      : display.toFixed(target > 0 && target < 10 ? 1 : 0)
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4, boxShadow: `0 12px 30px ${color}22` }}
-      className="card p-5 text-center"
-    >
-      {icon && <div className="text-3xl mb-2">{icon}</div>}
-      <div className="text-2xl md:text-3xl font-bold font-rajdhani" style={{ color }}>
-        {prefix}{formatted}{suffix}
+    <div className="rounded-2xl border border-border bg-surface p-5 text-center transition-colors hover:bg-accent/50">
+      {icon ? <div className="mb-2 text-2xl">{icon}</div> : null}
+      <div
+        className="font-display text-2xl font-medium tracking-tight tabular-nums md:text-3xl"
+        style={{ color }}
+      >
+        {prefix}
+        {formatted}
+        {suffix}
       </div>
-      <div className="text-xs mt-1 font-rajdhani font-semibold tracking-wider" style={{ color: 'var(--text-muted)' }}>
+      <div className="mt-1.5 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </div>
-    </motion.div>
-  );
+    </div>
+  )
 }

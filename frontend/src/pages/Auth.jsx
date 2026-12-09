@@ -1,7 +1,8 @@
+import { MotionButton, AppInput, AppButton } from '../components/ui/GlassUI';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import useStore from '../store/useStore';
 
 // ── SVG Icons ────────────────────────────────────────────────────────────────
@@ -277,13 +278,13 @@ export default function Auth() {
   };
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       style={s.page}
     >
-      <motion.div
+      <Motion.div
         initial={{ y: 30, opacity: 0, scale: 0.97 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
@@ -308,7 +309,7 @@ export default function Auth() {
 
           {/* Heading */}
           <AnimatePresence mode="wait">
-            <motion.h3
+            <Motion.h3
               key={isLogin ? 'login' : 'signup'}
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -317,38 +318,38 @@ export default function Auth() {
               style={s.heading}
             >
               {isLogin ? 'Welcome Back' : 'Create Account'}
-            </motion.h3>
+            </Motion.h3>
           </AnimatePresence>
 
           {/* Toast Messages */}
           <AnimatePresence>
             {errorMsg && (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 style={s.toast('error')}
               >
                 {errorMsg}
-              </motion.div>
+              </Motion.div>
             )}
             {successMsg && (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 style={s.toast('success')}
               >
                 ✓ {successMsg}
-              </motion.div>
+              </Motion.div>
             )}
           </AnimatePresence>
 
           {/* OAuth Buttons */}
           <div style={s.oauthSection}>
-            <motion.button
-              whileHover={{ scale: 1.02, borderColor: 'rgba(66,133,244,0.4)' }}
-              whileTap={{ scale: 0.98 }}
+            <MotionButton
+              
+              
               style={s.oauthBtn}
               onClick={loginWithGoogle}
               type="button"
@@ -356,7 +357,7 @@ export default function Auth() {
             >
               <GoogleIcon />
               Continue with Google
-            </motion.button>
+            </MotionButton>
           </div>
 
           {/* Divider */}
@@ -370,7 +371,7 @@ export default function Auth() {
           <form onSubmit={handleSubmit}>
             <AnimatePresence mode="wait">
               {!isLogin && (
-                <motion.div
+                <Motion.div
                   key="name-field"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
@@ -380,7 +381,7 @@ export default function Auth() {
                 >
                   <div style={s.inputGroup}>
                     <label style={s.label} htmlFor="auth-name">Full Name</label>
-                    <input
+                    <AppInput
                       id="auth-name"
                       type="text"
                       value={name}
@@ -389,16 +390,16 @@ export default function Auth() {
                       required={!isLogin}
                       style={s.input}
                       onFocus={(e) => Object.assign(e.target.style, s.inputFocus)}
-                      onBlur={(e) => { e.target.style.borderColor = ''; e.target.style.boxShadow = ''; }}
+                      
                     />
                   </div>
-                </motion.div>
+                </Motion.div>
               )}
             </AnimatePresence>
 
             <div style={s.inputGroup}>
               <label style={s.label} htmlFor="auth-email">Email Address</label>
-              <input
+              <AppInput
                 id="auth-email"
                 type="email"
                 value={email}
@@ -407,14 +408,14 @@ export default function Auth() {
                 required
                 style={s.input}
                 onFocus={(e) => Object.assign(e.target.style, s.inputFocus)}
-                onBlur={(e) => { e.target.style.borderColor = ''; e.target.style.boxShadow = ''; }}
+                
               />
             </div>
 
             <div style={s.inputGroup}>
               <label style={s.label} htmlFor="auth-password">Password</label>
               <div style={s.inputWrapper}>
-                <input
+                <AppInput
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
@@ -424,9 +425,9 @@ export default function Auth() {
                   minLength={isLogin ? undefined : 6}
                   style={{ ...s.input, paddingRight: 44 }}
                   onFocus={(e) => Object.assign(e.target.style, s.inputFocus)}
-                  onBlur={(e) => { e.target.style.borderColor = ''; e.target.style.boxShadow = ''; }}
+                  
                 />
-                <button
+                <AppButton
                   type="button"
                   style={s.eyeBtn}
                   onClick={() => setShowPassword(!showPassword)}
@@ -434,15 +435,15 @@ export default function Auth() {
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   <EyeIcon open={showPassword} />
-                </button>
+                </AppButton>
               </div>
             </div>
 
-            <motion.button
+            <MotionButton
               type="submit"
               disabled={submitting}
-              whileHover={!submitting ? { scale: 1.02, boxShadow: '0 8px 24px rgba(255,102,0,0.45)' } : {}}
-              whileTap={!submitting ? { scale: 0.98 } : {}}
+              
+              
               style={{
                 ...s.submitBtn,
                 opacity: submitting ? 0.7 : 1,
@@ -451,31 +452,31 @@ export default function Auth() {
               id="auth-submit-btn"
             >
               {submitting ? (
-                <motion.span
+                <Motion.span
                   animate={{ rotate: 360 }}
                   transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                   style={{ display: 'inline-block' }}
                 >
                   ⏳
-                </motion.span>
+                </Motion.span>
               ) : isLogin ? 'Sign In' : 'Create Account'}
-            </motion.button>
+            </MotionButton>
           </form>
 
           {/* Switch mode */}
           <p style={s.switchText}>
             {isLogin ? "Don't have an account? " : 'Already have an account? '}
-            <button
+            <AppButton
               type="button"
               onClick={switchMode}
               style={s.switchLink}
               id="auth-switch-mode"
             >
               {isLogin ? 'Sign Up' : 'Sign In'}
-            </button>
+            </AppButton>
           </p>
         </div>
-      </motion.div>
-    </motion.div>
+      </Motion.div>
+    </Motion.div>
   );
 }

@@ -1,59 +1,60 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import { Rivets } from '@/site/chrome'
 
-export default function TickerBar({ items = [], label = '🔴 BREAKING' }) {
-  if (!items.length) return null;
-  const titles = items.map(i => (typeof i === 'string' ? i : i.title)).filter(Boolean);
-  const doubled = [...titles, ...titles];
+const LAYERS = [0.5, 1, 2, 4, 8]
+
+function EdgeBlur({ side }) {
+  const angle = side === 'left' ? 270 : 90
+  const slice = 100 / (LAYERS.length + 1)
+  return (
+    <span aria-hidden className={`band-blur pointer-events-none absolute inset-y-0 w-(--edge) ${side === 'left' ? 'left-0' : 'right-0'}`}>
+      {LAYERS.map((px, i) => {
+        const stops = [0, 1, 1, 0].map((alpha, j) => `rgb(0 0 0 / ${alpha}) ${(i + j) * slice}%`).join(', ')
+        const mask = `linear-gradient(${angle}deg, ${stops})`
+        return (
+          <span
+            key={px}
+            className="absolute inset-0"
+            style={{ maskImage: mask, WebkitMaskImage: mask, backdropFilter: `blur(${px}px)`, WebkitBackdropFilter: `blur(${px}px)` }}
+          />
+        )
+      })}
+    </span>
+  )
+}
+
+export default function TickerBar({ items = [], label = 'LIVE WIRE' }) {
+  if (!items.length) return null
+  const titles = items.map((i) => (typeof i === 'string' ? i : i.title)).filter(Boolean)
+  if (!titles.length) return null
+
+  const half = titles.map((t, i) => (
+    <span key={i} className="flex shrink-0 items-center">
+      <span className="px-4">{t}</span>
+      <i className="size-1 shrink-0 rounded-full bg-faint" />
+    </span>
+  ))
 
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 0,
-      background: 'rgba(255,102,0,0.07)',
-      borderBottom: '1px solid rgba(255,102,0,0.14)',
-      height: 36, overflow: 'hidden', flexShrink: 0,
-    }}>
-      {/* BREAKING badge */}
-      <div style={{
-        flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6,
-        padding: '0 14px', height: '100%',
-        background: '#ef4444',
-        fontFamily: 'Rajdhani, sans-serif', fontWeight: 700,
-        fontSize: 11, letterSpacing: '0.1em', color: 'white',
-        borderRight: '2px solid rgba(255,102,0,0.3)',
-        whiteSpace: 'nowrap',
-      }}>
-        <motion.span animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.2, repeat: Infinity }}>●</motion.span>
-        {label}
-      </div>
-
-      {/* Scrolling text track */}
-      <div style={{ flex: 1, overflow: 'hidden', position: 'relative', height: '100%' }}>
-        <motion.div
-          style={{ display: 'flex', alignItems: 'center', height: '100%', gap: 0, whiteSpace: 'nowrap' }}
-          animate={{ x: ['0%', '-50%'] }}
-          transition={{ duration: Math.max(titles.length * 6, 40), repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
-        >
-          {doubled.map((t, i) => (
-            <span key={i} style={{
-              fontFamily: 'Rajdhani, sans-serif', fontSize: 13, fontWeight: 600,
-              color: 'var(--text-secondary)', flexShrink: 0, paddingRight: 48,
-            }}>
-              <span style={{ color: '#FF6600', marginRight: 6 }}>◆</span>
-              {t}
-            </span>
-          ))}
-        </motion.div>
-      </div>
-
-      {/* Time */}
-      <div style={{
-        flexShrink: 0, padding: '0 12px', fontFamily: 'Rajdhani, sans-serif',
-        fontSize: 11, color: '#565680', whiteSpace: 'nowrap',
-        borderLeft: '1px solid rgba(255,102,0,0.14)',
-      }}>
-        {new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST
+    <div className="relative border-b border-rail bg-background">
+      <Rivets at={['bl', 'br']} />
+      <div className="band relative flex h-9 items-center overflow-hidden text-caption text-foreground [--edge:2.5rem] sm:[--edge:4rem]">
+        <span className="z-10 flex h-full shrink-0 items-center gap-2 border-r border-rail bg-background px-3 font-mono text-micro font-medium text-kind-removed">
+          <span aria-hidden className="size-1.5 rounded-full bg-kind-removed" />
+          {label}
+        </span>
+        <span aria-hidden className="band-window relative flex min-w-0 flex-1 overflow-hidden">
+          <span className="band-track flex w-max min-w-[200%] shrink-0">
+            <span className="flex flex-[1_0_auto] items-center justify-around text-muted-foreground">{half}</span>
+            <span className="flex flex-[1_0_auto] items-center justify-around text-muted-foreground">{half}</span>
+          </span>
+        </span>
+        <span className="band-still flex-1 truncate px-3 text-muted-foreground">{titles[0]}</span>
+        <span className="z-10 hidden h-full shrink-0 items-center border-l border-rail bg-background px-3 font-mono text-micro text-faint sm:flex">
+          {new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST
+        </span>
+        <EdgeBlur side="left" />
+        <EdgeBlur side="right" />
       </div>
     </div>
-  );
+  )
 }

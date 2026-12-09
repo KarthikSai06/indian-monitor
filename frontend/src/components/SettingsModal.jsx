@@ -1,91 +1,161 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import useStore from '../store/useStore';
+import { useState } from 'react'
+import { GlassActionButton } from './liquid-glass/glass-action-button'
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from './liquid-glass/glass-dialog'
+import { GlassInput } from './liquid-glass/glass-input'
+import { GlassTabs } from './liquid-glass/glass-tabs'
 
 const PROVIDERS = [
   {
     id: 'gemini',
     name: 'Google Gemini',
-    icon: '✨',
-    color: '#4285f4',
     placeholder: 'AIzaSy…',
     keyLink: 'https://aistudio.google.com/app/apikey',
-    keyLinkLabel: 'Get free Gemini key',
-    models: ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'],
-    defaultModel: 'gemini-2.0-flash',
+    keyLinkLabel: 'Get Gemini key',
+    models: [
+      { value: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Default · Fast & Balanced)' },
+      { value: 'gemini-4-neon', label: 'Gemini 4 Neon (Frontier Fast)' },
+      { value: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Deep Reasoning)' },
+      { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Ultra Fast)' },
+      { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (Lightweight)' },
+      { value: 'gemma-4-31b-it', label: 'Gemma 4 31B IT (Open Weights)' },
+      { value: 'gemma-4-26b-a4b-it', label: 'Gemma 4 26B A4B MoE (Open Weights)' },
+    ],
+    defaultModel: 'gemini-4-hydrogen',
   },
   {
     id: 'openrouter',
     name: 'OpenRouter',
-    icon: '🔀',
-    color: '#a855f7',
     placeholder: 'sk-or-v1-…',
     keyLink: 'https://openrouter.ai/keys',
     keyLinkLabel: 'Get OpenRouter key',
     models: [
-      'mistralai/mistral-7b-instruct',
-      'google/gemma-2-9b-it:free',
-      'meta-llama/llama-3-8b-instruct:free',
-      'deepseek/deepseek-r1:free',
-      'anthropic/claude-3-haiku',
-      'openai/gpt-4o-mini',
+      { value: 'google/gemma-4-31b-it:free', label: 'Gemma 4 31B (:free)' },
+      { value: 'google/gemma-4-26b-a4b-it:free', label: 'Gemma 4 26B A4B (:free)' },
+      { value: 'nvidia/nemotron-3.5-lightning:free', label: 'Nemotron 3.5 Lightning (:free)' },
+      { value: 'nvidia/nemotron-3-ultra-550b-a55b:free', label: 'Nemotron 3 Ultra 550B (:free)' },
+      { value: 'google/gemini-4-hydrogen', label: 'Google Gemini 4 Hydrogen' },
+      { value: 'openai/gpt-6.2-sol', label: 'OpenAI GPT-6.2 Sol' },
+      { value: 'anthropic/claude-haiku-5.5', label: 'Anthropic Claude Haiku 5.5' },
+      { value: 'anthropic/claude-sonnet-5.5', label: 'Anthropic Claude Sonnet 5.5' },
+      { value: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
+      { value: 'qwen/qwen3.8-flash', label: 'Qwen 3.8 Flash' },
+      { value: 'meta-llama/llama-4-maverick', label: 'Llama 4 Maverick' },
+      { value: 'mistralai/mistral-small-2603', label: 'Mistral Small 2603' },
     ],
-    defaultModel: 'mistralai/mistral-7b-instruct',
+    defaultModel: 'google/gemma-4-31b-it:free',
   },
   {
     id: 'groq',
     name: 'Groq',
-    icon: '⚡',
-    color: '#f59e0b',
     placeholder: 'gsk_…',
     keyLink: 'https://console.groq.com/keys',
     keyLinkLabel: 'Get free Groq key',
     models: [
-      'llama-3.3-70b-versatile',
-      'llama-3.1-8b-instant',
-      'gemma2-9b-it',
-      'mixtral-8x7b-32768',
+      { value: 'openai/gpt-oss-120b', label: 'OpenAI GPT-OSS 120B (Default)' },
+      { value: 'openai/gpt-oss-20b', label: 'OpenAI GPT-OSS 20B' },
+      { value: 'openai/gpt-oss-safeguard-20b', label: 'OpenAI GPT-OSS Safeguard 20B' },
     ],
-    defaultModel: 'llama-3.3-70b-versatile',
+    defaultModel: 'openai/gpt-oss-120b',
   },
-];
+]
 
-export default function SettingsModal({ open, onClose }) {
-  const [provider, setProvider] = useState('gemini');
-  const [apiKey, setApiKey] = useState('');
-  const [model, setModel] = useState('');
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState(null);
-  const { theme } = useStore();
-  const isDark = theme === 'dark';
+const DEPRECATED_MODELS = new Set([
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+  'gemini-2.0-flash',
+  'mistralai/mistral-7b-instruct',
+  'google/gemma-2-9b-it:free',
+  'meta-llama/llama-3-8b-instruct:free',
+  'deepseek/deepseek-r1:free',
+  'anthropic/claude-3-haiku',
+  'openai/gpt-4o-mini',
+  'gemma2-9b-it',
+  'mixtral-8x7b-32768',
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+  'qwen/qwen-3.8-27b',
+  'groq/compound',
+])
 
-  const currentProvider = PROVIDERS.find(p => p.id === provider);
+function resolveInitialModel(providerId, savedModel) {
+  const prov = PROVIDERS.find((p) => p.id === providerId) || PROVIDERS[0]
+  if (!savedModel || DEPRECATED_MODELS.has(savedModel)) return prov.defaultModel
+  return savedModel
+}
 
-  useEffect(() => {
-    if (open) {
-      const savedProvider = localStorage.getItem('ai_provider') || 'gemini';
-      const savedKey = localStorage.getItem('ai_key') || localStorage.getItem('gemini_key') || '';
-      const savedModel = localStorage.getItem('ai_model') || '';
-      setProvider(savedProvider);
-      setApiKey(savedKey);
-      setModel(savedModel || PROVIDERS.find(p => p.id === savedProvider)?.defaultModel || '');
-      setTestResult(null);
-    }
-  }, [open]);
+function SettingsForm({ onClose }) {
+  const savedProvider = localStorage.getItem('ai_provider') || 'gemini'
+  const savedKey = localStorage.getItem('ai_key') || localStorage.getItem('gemini_key') || ''
+  const savedModel = localStorage.getItem('ai_model') || ''
 
-  // Update model default when provider changes
+  const [provider, setProvider] = useState(savedProvider)
+  const [apiKey, setApiKey] = useState(savedKey)
+  const [model, setModel] = useState(() => resolveInitialModel(savedProvider, savedModel))
+  const [customModel, setCustomModel] = useState('')
+  const [useCustom, setUseCustom] = useState(() => {
+    const prov = PROVIDERS.find((p) => p.id === savedProvider)
+    return Boolean(savedModel && !DEPRECATED_MODELS.has(savedModel) && prov && !prov.models.some((m) => m.value === savedModel))
+  })
+  const [liveModels, setLiveModels] = useState({})
+  const [syncMsg, setSyncMsg] = useState('')
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState(null)
+
+  const currentProvider = PROVIDERS.find((p) => p.id === provider) || PROVIDERS[0]
+  const providerOptions = liveModels[provider] || currentProvider.models
+  const selectOptions =
+    model && !providerOptions.some((o) => o.value === model)
+      ? [...providerOptions, { value: model, label: model }]
+      : providerOptions
+
+  const effectiveModel = useCustom ? customModel.trim() || currentProvider.defaultModel : model || currentProvider.defaultModel
+
   const handleProviderChange = (id) => {
-    setProvider(id);
-    setTestResult(null);
-    const p = PROVIDERS.find(pr => pr.id === id);
-    setModel(p?.defaultModel || '');
-  };
+    setProvider(id)
+    setTestResult(null)
+    setSyncMsg('')
+    setUseCustom(false)
+    const p = PROVIDERS.find((pr) => pr.id === id)
+    setModel(p?.defaultModel || '')
+  }
+
+  const handleSyncModels = async () => {
+    setSyncMsg('Fetching models…')
+    try {
+      const headers = apiKey.trim() ? { 'X-AI-Key': apiKey.trim(), 'X-Gemini-Key': apiKey.trim() } : {}
+      const res = await fetch(`/api/ai/models?provider=${encodeURIComponent(provider)}`, { headers })
+      const data = await res.json()
+      if (Array.isArray(data.models) && data.models.length > 0) {
+        const curatedMap = new Map(currentProvider.models.map((m) => [m.value, m.label]))
+        const formatted = data.models.map((id) => ({
+          value: id,
+          label: curatedMap.get(id) || id,
+        }))
+        setLiveModels((prev) => ({ ...prev, [provider]: formatted }))
+        if (!formatted.some((m) => m.value === model)) {
+          setModel(data.defaultModel || formatted[0].value)
+        }
+        setSyncMsg(data.live ? `Synced ${formatted.length} live ${currentProvider.name} models.` : `Showing updated ${currentProvider.name} catalog.`)
+      } else {
+        setSyncMsg('Could not fetch live list; showing curated catalog.')
+      }
+    } catch {
+      setSyncMsg('Could not reach model catalog.')
+    }
+  }
 
   const handleTest = async () => {
-    const key = apiKey.trim();
-    if (!key) return;
-    setTesting(true);
-    setTestResult(null);
+    const key = apiKey.trim()
+    if (!key) return
+    setTesting(true)
+    setTestResult(null)
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
@@ -93,212 +163,179 @@ export default function SettingsModal({ open, onClose }) {
           'Content-Type': 'application/json',
           'X-AI-Key': key,
           'X-AI-Provider': provider,
-          'X-AI-Model': model,
-          // Backwards compat
+          'X-AI-Model': effectiveModel,
           'X-Gemini-Key': key,
         },
         body: JSON.stringify({ messages: [{ role: 'user', content: 'Reply with only: OK' }] }),
-      });
-      const bodyText = await res.text();
-      if (res.ok || res.status === 429 || bodyText.includes('rate limit') || bodyText.includes('429')) {
-        setTestResult('ok');
-      } else if (bodyText.includes('API_KEY') || bodyText.includes('invalid') || res.status === 401) {
-        setTestResult('fail');
+      })
+      const bodyText = await res.text()
+      if (res.ok || res.status === 429 || /rate.?limit/i.test(bodyText)) {
+        setTestResult({ ok: true, msg: res.status === 429 ? 'Key recognized (currently rate-limited).' : `Connected (${effectiveModel}).` })
       } else {
-        setTestResult('ok');
+        let parsedErr = ''
+        try {
+          parsedErr = JSON.parse(bodyText)?.error || ''
+        } catch {
+          parsedErr = ''
+        }
+        setTestResult({ ok: false, msg: parsedErr || `Connection failed (HTTP ${res.status}). Check your key and model.` })
       }
     } catch {
-      setTestResult('fail');
+      setTestResult({ ok: false, msg: 'Network error while testing key.' })
     }
-    setTesting(false);
-  };
+    setTesting(false)
+  }
 
   const handleSave = () => {
     if (apiKey.trim()) {
-      localStorage.setItem('ai_provider', provider);
-      localStorage.setItem('ai_key', apiKey.trim());
-      localStorage.setItem('ai_model', model || currentProvider?.defaultModel || '');
-      // Backwards compat for old gemini_key references
-      localStorage.setItem('gemini_key', apiKey.trim());
+      localStorage.setItem('ai_provider', provider)
+      localStorage.setItem('ai_key', apiKey.trim())
+      localStorage.setItem('ai_model', effectiveModel)
+      localStorage.setItem('gemini_key', apiKey.trim())
     } else {
-      localStorage.removeItem('ai_provider');
-      localStorage.removeItem('ai_key');
-      localStorage.removeItem('ai_model');
-      localStorage.removeItem('gemini_key');
+      localStorage.removeItem('ai_provider')
+      localStorage.removeItem('ai_key')
+      localStorage.removeItem('ai_model')
+      localStorage.removeItem('gemini_key')
     }
-    onClose();
-    window.location.reload();
-  };
+    onClose()
+    window.location.reload()
+  }
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 99999,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-        }}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.88, y: 24 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.88, y: 24 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="card"
-            style={{
-              width: '90%', maxWidth: 480, padding: 28,
-              border: isDark ? '1px solid rgba(255,102,0,0.25)' : '1px solid rgba(0,0,0,0.1)',
-              background: isDark ? 'rgba(8,8,20,0.98)' : 'rgba(255,255,255,0.98)',
+    <GlassDialogContent
+      tint={0.97}
+      blur={24}
+      dim={0.55}
+      optics={{ frostMix: 1, frostEdge: 1, bendDepth: 0 }}
+      className="overflow-hidden"
+    >
+      <GlassDialogTitle>AI Provider Settings</GlassDialogTitle>
+      <GlassDialogDescription>Connect your preferred provider and model for briefings, map telemetry, and translations.</GlassDialogDescription>
+      <div className="min-h-0 overflow-x-hidden overflow-y-auto px-0.5" style={{ display: 'grid', gap: 16 }}>
+        <GlassTabs
+          aria-label="AI provider"
+          value={provider}
+          onValueChange={handleProviderChange}
+          options={PROVIDERS.map((p) => ({
+            value: p.id,
+            label: p.id === 'openrouter' ? 'OpenRouter' : p.id === 'gemini' ? 'Gemini' : 'Groq',
+          }))}
+        />
+        <label className="bm-field-label">
+          API key
+          <GlassInput
+            material="tinted"
+            className="w-full bg-background/90"
+            type="password"
+            autoComplete="off"
+            aria-label="API key"
+            placeholder={currentProvider.placeholder}
+            value={apiKey}
+            onValueChange={(value) => {
+              setApiKey(value)
+              setTestResult(null)
             }}
+            clearable={false}
+          />
+        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <a href={currentProvider.keyLink} target="_blank" rel="noreferrer" className="text-caption text-brand underline underline-offset-4">
+            {currentProvider.keyLinkLabel} ↗
+          </a>
+          <button
+            type="button"
+            onClick={handleSyncModels}
+            className="font-mono text-micro text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-              <div style={{ fontSize: 22 }}>⚙️</div>
-              <h2 style={{ fontFamily: 'var(--font-ui)', color: '#FF6600', margin: 0, fontSize: 20 }}>AI Provider Settings</h2>
-            </div>
-
-            {/* Provider Selector */}
-            <div style={{ marginBottom: 18 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: '#7788aa', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)', display: 'block', marginBottom: 8 }}>
-                SELECT AI PROVIDER
-              </label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                {PROVIDERS.map(p => (
-                  <motion.button
-                    key={p.id}
-                    onClick={() => handleProviderChange(p.id)}
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.97 }}
-                    style={{
-                      flex: 1, padding: '10px 8px',
-                      borderRadius: 10, border: `1.5px solid ${provider === p.id ? p.color : 'rgba(255,255,255,0.08)'}`,
-                      background: provider === p.id ? `${p.color}18` : 'rgba(255,255,255,0.03)',
-                      cursor: 'pointer',
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                      boxShadow: provider === p.id ? `0 0 12px ${p.color}30` : 'none',
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    <span style={{ fontSize: 18 }}>{p.icon}</span>
-                    <span style={{
-                      fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10,
-                      color: provider === p.id ? p.color : '#7788aa',
-                    }}>{p.name}</span>
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-
-            {/* API Key input */}
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: '#7788aa', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)', display: 'block', marginBottom: 6 }}>
-                API KEY —{' '}
-                <a href={currentProvider?.keyLink} target="_blank" rel="noreferrer"
-                  style={{ color: currentProvider?.color, textDecoration: 'underline', fontSize: 11 }}>
-                  {currentProvider?.keyLinkLabel} ↗
-                </a>
-              </label>
-              <input
-                type="password"
-                placeholder={currentProvider?.placeholder}
-                value={apiKey}
-                onChange={e => { setApiKey(e.target.value); setTestResult(null); }}
-                style={{
-                  width: '100%', padding: '11px 14px', borderRadius: 10, boxSizing: 'border-box',
-                  background: 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${testResult === 'ok' ? 'rgba(34,197,94,0.5)' : testResult === 'fail' ? 'rgba(239,68,68,0.5)' : `${currentProvider?.color}40`}`,
-                  color: 'var(--text-primary)', fontSize: 13, outline: 'none',
-                  fontFamily: 'var(--font-body)', letterSpacing: '0.04em',
-                  transition: 'border-color 0.2s',
-                }}
-              />
-            </div>
-
-            {/* Model selector */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: '#7788aa', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)', display: 'block', marginBottom: 6 }}>
-                MODEL
-              </label>
-              <select
-                value={model}
-                onChange={e => setModel(e.target.value)}
-                style={{
-                  width: '100%', padding: '10px 14px', borderRadius: 10, boxSizing: 'border-box',
-                  background: 'rgba(255,255,255,0.04)',
-                  border: `1px solid ${currentProvider?.color}30`,
-                  color: 'var(--text-primary)', fontSize: 13, outline: 'none',
-                  fontFamily: 'var(--font-body)', cursor: 'pointer',
-                  appearance: 'auto',
-                }}
-              >
-                {currentProvider?.models.map(m => (
-                  <option key={m} value={m} style={{ background: isDark ? '#0e0e1e' : '#ffffff', color: 'var(--text-primary)' }}>{m}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Test result feedback */}
-            <AnimatePresence>
-              {testResult && (
-                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                  style={{
-                    marginBottom: 14, padding: '8px 14px', borderRadius: 8, fontSize: 12,
-                    fontFamily: 'var(--font-ui)', fontWeight: 600,
-                    background: testResult === 'ok' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                    border: `1px solid ${testResult === 'ok' ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
-                    color: testResult === 'ok' ? '#22c55e' : '#ef4444',
-                  }}>
-                  {testResult === 'ok'
-                    ? `✅ Connected! ${currentProvider?.name} key is working.`
-                    : `❌ Key failed. Check your ${currentProvider?.name} key or network.`}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Info note */}
-            <p style={{ fontSize: 11, color: '#556677', marginBottom: 18, lineHeight: 1.6 }}>
-              🔒 Your key is stored <strong>only in your browser</strong> (localStorage). It is never sent to our servers unencrypted.
-            </p>
-
-            {/* Actions */}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
-              <motion.button
-                onClick={handleTest}
-                disabled={!apiKey.trim() || testing}
-                whileHover={apiKey.trim() ? { scale: 1.04 } : {}}
-                whileTap={apiKey.trim() ? { scale: 0.97 } : {}}
-                style={{
-                  padding: '9px 18px', borderRadius: 8,
-                  border: `1px solid ${currentProvider?.color}50`,
-                  background: `${currentProvider?.color}10`,
-                  color: testing ? '#565680' : currentProvider?.color,
-                  fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 12,
-                  cursor: apiKey.trim() && !testing ? 'pointer' : 'default',
-                  display: 'flex', alignItems: 'center', gap: 6,
-                }}
-              >
-                {testing ? (
-                  <>
-                    <motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-                      style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', border: '2px solid #565680', borderTopColor: currentProvider?.color }} />
-                    Testing…
-                  </>
-                ) : '🔌 Test Key'}
-              </motion.button>
-
-              <button onClick={onClose}
-                style={{ padding: '9px 16px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#9090b0', borderRadius: 8, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: 12 }}>
-                Cancel
-              </button>
-
-              <motion.button onClick={handleSave} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-                style={{ padding: '9px 20px', background: 'linear-gradient(135deg,#FF6600,#cc4400)', border: 'none', color: '#fff', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 12, boxShadow: '0 4px 14px rgba(255,102,0,0.3)' }}>
-                Save &amp; Reload
-              </motion.button>
-            </div>
-          </motion.div>
+            Sync live models
+          </button>
         </div>
-      )}
-    </AnimatePresence>
-  );
+
+        {!useCustom ? (
+          <label className="bm-field-label">
+            Model
+            <select
+              aria-label="Model"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="h-10 w-full rounded-xl border border-border bg-background px-3 text-ui text-foreground focus:border-foreground focus:outline-none"
+            >
+              {selectOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <label className="bm-field-label">
+            Custom model ID
+            <GlassInput
+              material="tinted"
+              className="w-full bg-background/90"
+              aria-label="Custom model ID"
+              placeholder={currentProvider.defaultModel}
+              value={customModel || model}
+              onValueChange={setCustomModel}
+              clearable={false}
+            />
+          </label>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-muted-foreground">
+          <span>{syncMsg || `${selectOptions.length} verified models ready`}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!useCustom && !customModel) setCustomModel(model)
+              setUseCustom((v) => !v)
+            }}
+            className="font-mono underline underline-offset-4 hover:text-foreground"
+          >
+            {useCustom ? 'Use preset list' : 'Custom model ID'}
+          </button>
+        </div>
+
+        {testResult && (
+          <p role="status" className="bm-inline-message">
+            {testResult.msg}
+          </p>
+        )}
+        <GlassActionButton
+          material="tinted"
+          className="border border-border bg-stage text-foreground"
+          onAction={handleTest}
+          pendingLabel="Testing"
+          successLabel="Checked"
+          resetAfter={2500}
+          disabled={!apiKey.trim() || testing}
+        >
+          Test connection
+        </GlassActionButton>
+        <p className="text-micro text-faint">
+          No API key? Live news feeds, classification, USGS earthquakes, NASA Earth events &amp; Open-Meteo weather still run free automatically.
+        </p>
+      </div>
+      <GlassDialogFooter>
+        <GlassDialogClose onClick={onClose}>Cancel</GlassDialogClose>
+        <GlassDialogClose variant="solid" onClick={handleSave}>
+          Save &amp; Reload
+        </GlassDialogClose>
+      </GlassDialogFooter>
+    </GlassDialogContent>
+  )
+}
+
+export default function SettingsModal({ open, onClose }) {
+  return (
+    <GlassDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      {open && <SettingsForm onClose={onClose} />}
+    </GlassDialog>
+  )
 }

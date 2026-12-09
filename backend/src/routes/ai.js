@@ -1,7 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
-const { translateText, translateBatch, generateInsights, chatWithGemini, generateIncidents, generateDashboardData, generateWeatherSummary } = require('../services/aiEnricher');
+const {
+  translateText,
+  translateBatch,
+  generateInsights,
+  chatWithGemini,
+  generateIncidents,
+  generateDashboardData,
+  generateWeatherSummary,
+  listProviderModels,
+  summarizeArticle,
+} = require('../services/aiEnricher');
 const { getNews } = require('../services/rssFetcher');
 
 // ─── Mega-Endpoint Cache & Mutex ───
@@ -21,9 +31,23 @@ function isCacheValid(force) {
   return hasData;
 }
 
+// GET /api/ai/models?provider=gemini|openrouter|groq
+router.get('/models', async (req, res) => {
+  try {
+    const provider = String(req.query.provider || 'gemini').toLowerCase();
+    const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'] || '';
+    const result = await listProviderModels(provider, apiKey);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to load models' });
+  }
+});
+
 // GET /api/ai/dashboard
 router.get('/dashboard', async (req, res) => {
-  const apiKey = req.headers['x-gemini-key'];
+  const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'];
+  const providerHint = req.headers['x-ai-provider'] || 'auto';
+  const modelHint = req.headers['x-ai-model'] || '';
   const force = req.query.force === '1';
   const now = Date.now();
 
@@ -66,7 +90,7 @@ router.get('/dashboard', async (req, res) => {
       articles = newsPkg.articles;
     } catch(e) {}
 
-    const data = await generateDashboardData(articles, holidays, effectiveKey);
+    const data = await generateDashboardData(articles, holidays, effectiveKey, providerHint, modelHint);
     dashboardCache = data;
     dashboardCachedAt = Date.now();
     lastFailedAt = 0; // reset failure tracker
@@ -93,13 +117,15 @@ router.get('/dashboard', async (req, res) => {
 // POST /api/ai/translate-batch — translate an array of texts in one call
 router.post('/translate-batch', async (req, res) => {
   try {
-    const apiKey = req.headers['x-gemini-key'];
+    const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'];
+    const providerHint = req.headers['x-ai-provider'] || 'auto';
+    const modelHint = req.headers['x-ai-model'] || '';
     const { texts, targetLang } = req.body;
     if (!texts || !Array.isArray(texts) || !targetLang) {
       return res.status(400).json({ error: 'texts (array) and targetLang are required' });
     }
     if (targetLang === 'en') return res.json({ translations: texts });
-    const translations = await translateBatch(texts, targetLang, apiKey);
+    const translations = await translateBatch(texts, targetLang, apiKey, providerHint, modelHint);
     res.json({ translations });
   } catch (err) {
     console.error('[AI] translate-batch error:', err.message);
@@ -110,7 +136,9 @@ router.post('/translate-batch', async (req, res) => {
 // POST /api/ai/chat (streaming)
 router.post('/chat', async (req, res) => {
   // Use header key if provided, else fall back to server env key via resolveKey()
-  const apiKey = req.headers['x-gemini-key'] || null;
+  const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'] || null;
+  const providerHint = req.headers['x-ai-provider'] || 'auto';
+  const modelHint = req.headers['x-ai-model'] || '';
 
   try {
     const { messages } = req.body;
@@ -122,7 +150,7 @@ router.post('/chat', async (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
-    const stream = await chatWithGemini(messages, apiKey);
+    const stream = await chatWithGemini(messages, apiKey, providerHint, modelHint);
     for await (const chunk of stream) {
       const text = chunk.text();
       if (text) {
@@ -133,19 +161,23 @@ router.post('/chat', async (req, res) => {
     res.end();
   } catch (err) {
     console.error('[AI Chat Error]', err.message || err);
-    const isRateLimit = err.message?.includes('429') || err.message?.includes('rate');
-    const isInvalidKey = err.message?.includes('API_KEY') || err.message?.includes('API key');
+    const status = err.status || 500;
+    const isRateLimit = status === 429 || /429|rate.?limit/i.test(err.message || '');
+    const isInvalidKey =
+      status === 401 ||
+      status === 403 ||
+      /API_KEY|API key|invalid.*key|unauthorized|authentication/i.test(err.message || '');
     const msg = isRateLimit
       ? 'Rate limited — please wait a moment and try again.'
       : isInvalidKey
-        ? 'Invalid Gemini API Key.'
-        : 'AI service error';
+        ? 'Invalid or unauthorized API key for this provider.'
+        : err.message || 'AI service error';
 
     if (res.headersSent) {
       res.write(`data: ${JSON.stringify({ error: msg })}\n\n`);
       res.end();
     } else {
-      res.status(isRateLimit ? 429 : isInvalidKey ? 401 : 500).json({ error: msg });
+      res.status(isRateLimit ? 429 : isInvalidKey ? 401 : status).json({ error: msg });
     }
   }
 });
@@ -153,25 +185,46 @@ router.post('/chat', async (req, res) => {
 // POST /api/ai/translate
 router.post('/translate', async (req, res) => {
   // Use header key if provided, else fall back to server env key via resolveKey()
-  const apiKey = req.headers['x-gemini-key'] || null;
+  const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'] || null;
+  const providerHint = req.headers['x-ai-provider'] || 'auto';
+  const modelHint = req.headers['x-ai-model'] || '';
 
   try {
     const { text, targetLang } = req.body;
-    const translated = await translateText(text, targetLang, apiKey);
+    const translated = await translateText(text, targetLang, apiKey, providerHint, modelHint);
     res.json({ text: translated });
   } catch (err) {
     res.status(500).json({ error: 'Translation failed' });
   }
 });
 
+// POST /api/ai/summarize
+router.post('/summarize', async (req, res) => {
+  const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'] || null;
+  const providerHint = req.headers['x-ai-provider'] || 'auto';
+  const modelHint = req.headers['x-ai-model'] || '';
+
+  try {
+    const { title, description, source } = req.body || {};
+    if (!title) return res.status(400).json({ error: 'Article title is required' });
+    const bullets = await summarizeArticle({ title, description, source }, apiKey, providerHint, modelHint);
+    res.json({ bullets });
+  } catch (err) {
+    const status = err.status || 500;
+    res.status(status).json({ error: err.message || 'Summarization failed' });
+  }
+});
+
 // POST /api/ai/weather-summary
 router.post('/weather-summary', async (req, res) => {
   // Use header key if provided, else fall back to server env key via resolveKey()
-  const apiKey = req.headers['x-gemini-key'] || null;
+  const apiKey = req.headers['x-ai-key'] || req.headers['x-gemini-key'] || null;
+  const providerHint = req.headers['x-ai-provider'] || 'auto';
+  const modelHint = req.headers['x-ai-model'] || '';
 
   try {
     const { city, weatherData } = req.body;
-    const summary = await generateWeatherSummary(city, weatherData, apiKey);
+    const summary = await generateWeatherSummary(city, weatherData, apiKey, providerHint, modelHint);
     res.json({ summary });
   } catch (err) {
     res.status(500).json({ error: 'Weather AI failed' });

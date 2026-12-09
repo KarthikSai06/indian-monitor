@@ -1,5 +1,6 @@
+import { MotionButton, AppCard, MotionCard } from '../components/ui/GlassUI';
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { fetchNews } from '../lib/api';
 import TickerBar from '../components/ui/TickerBar';
@@ -45,21 +46,21 @@ export default function Entertainment() {
   });
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
       <TickerBar items={CELEBRITIES} label="🌟 CELEB" />
 
       <div className="page">
         {/* Sub-tabs */}
         <div className="flex gap-1 mb-6 p-1 rounded-xl w-fit" style={{ background: 'var(--bg-card2)' }}>
           {SUB_TABS.map(t => (
-            <motion.button
+            <MotionButton
               key={t}
               onClick={() => setTab(t)}
               className="relative px-5 py-2 rounded-lg text-sm font-rajdhani font-bold"
               style={{ color: tab === t ? 'white' : 'var(--text-secondary)' }}
             >
               {tab === t && (
-                <motion.div
+                <Motion.div
                   layoutId="entTab"
                   className="absolute inset-0 rounded-lg"
                   style={{ background: 'var(--saffron)' }}
@@ -67,16 +68,16 @@ export default function Entertainment() {
                 />
               )}
               <span className="relative z-10">{t}</span>
-            </motion.button>
+            </MotionButton>
           ))}
         </div>
 
         <AnimatePresence mode="wait">
           {tab === 'Movies' && (
-            <motion.div key="movies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Motion.div key="movies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 {MOVIES.map((m, i) => (
-                  <motion.div
+                  <Motion.div
                     key={m.title}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -94,18 +95,18 @@ export default function Entertainment() {
                       <div className="text-xs mt-0.5 font-rajdhani" style={{ color: 'var(--text-muted)' }}>{m.lang}</div>
                       <div className="text-xs mt-1 font-bold" style={{ color: '#eab308' }}>⭐ {m.rating}</div>
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 ))}
               </div>
-            </motion.div>
+            </Motion.div>
           )}
 
           {tab === 'Music' && (
-            <motion.div key="music" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <div className="card p-4 max-w-xl">
+            <Motion.div key="music" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <AppCard className="card p-4 max-w-xl">
                 <div className="font-rajdhani font-bold text-sm mb-3" style={{ color: 'var(--saffron)' }}>🎵 TOP 10 THIS WEEK</div>
                 {MUSIC_TOP10.map((song, i) => (
-                  <motion.div
+                  <Motion.div
                     key={song}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -114,7 +115,7 @@ export default function Entertainment() {
                     className="flex items-center gap-4 py-3 border-b cursor-pointer"
                     style={{ borderColor: 'var(--border)' }}
                   >
-                    <motion.span
+                    <Motion.span
                       className="w-8 flex-shrink-0 font-yatra text-xl"
                       style={{ color: i < 3 ? 'var(--saffron)' : 'var(--text-muted)' }}
                       initial={{ scale: 0 }}
@@ -122,24 +123,24 @@ export default function Entertainment() {
                       transition={{ delay: i * 0.05, type: 'spring' }}
                     >
                       {i + 1}
-                    </motion.span>
+                    </Motion.span>
                     <span className="text-2xl">🎵</span>
                     <div className="flex-1">
                       <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{song}</div>
                       <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Bollywood</div>
                     </div>
                     {i === 0 && <span className="text-xs font-rajdhani font-bold px-2 py-0.5 rounded" style={{ background: 'rgba(255,102,0,0.2)', color: 'var(--saffron)' }}>#1</span>}
-                  </motion.div>
+                  </Motion.div>
                 ))}
-              </div>
-            </motion.div>
+              </AppCard>
+            </Motion.div>
           )}
 
           {tab === 'Cricket' && (
-            <motion.div key="cricket" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Motion.div key="cricket" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <div className="flex flex-col gap-4 max-w-2xl">
                 {CRICKET.map((match, i) => (
-                  <motion.div
+                  <MotionCard
                     key={match.match}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -150,9 +151,9 @@ export default function Entertainment() {
                     <div className="flex items-center justify-between mb-3">
                       <span className="font-rajdhani font-bold text-lg" style={{ color: 'var(--saffron)' }}>🏏 {match.match}</span>
                       {match.live && (
-                        <motion.div className="live-badge" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.4, repeat: Infinity }}>
+                        <Motion.div className="live-badge" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.4, repeat: Infinity }}>
                           <span className="live-dot" />LIVE
-                        </motion.div>
+                        </Motion.div>
                       )}
                     </div>
                     <div className="grid grid-cols-2 gap-3 mb-3">
@@ -166,22 +167,22 @@ export default function Entertainment() {
                       </div>
                     </div>
                     <div className="text-sm font-rajdhani font-semibold" style={{ color: '#22c55e' }}>✅ {match.result}</div>
-                  </motion.div>
+                  </MotionCard>
                 ))}
               </div>
-            </motion.div>
+            </Motion.div>
           )}
 
           {tab === 'Celebrity' && (
-            <motion.div key="celeb" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Motion.div key="celeb" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
                 {(data?.articles || []).slice(0, 6).map((a, i) => (
-                  <motion.div
+                  <MotionCard
                     key={a.id || i}
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.07 }}
-                    whileHover={{ y: -2 }}
+                    
                     className="card p-4"
                   >
                     <div className="flex gap-3">
@@ -191,13 +192,13 @@ export default function Entertainment() {
                         <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{a.source}</div>
                       </div>
                     </div>
-                  </motion.div>
+                  </MotionCard>
                 ))}
               </div>
-            </motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

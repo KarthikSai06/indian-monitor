@@ -1,9 +1,9 @@
+import { MotionCard, AppButton } from '../components/ui/GlassUI';
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
 import StatCard from '../components/ui/StatCard';
 
-const GEO_URL = 'https://cdn.jsdelivr.net/gh/deldersveld/topojson@master/countries/india/india-states.json';
 
 const INCIDENTS = [
   { id: 1, name: 'Delhi Protest', lat: 28.6, lon: 77.2, type: 'alert', desc: 'Large scale protest at India Gate, traffic disrupted.' },
@@ -22,7 +22,7 @@ export default function IncidentMap() {
   const [selected, setSelected] = useState(null);
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }}>
       {/* Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 p-4">
         <StatCard label="Active Alerts" value={3} icon="🚨" color="#ef4444" />
@@ -39,56 +39,19 @@ export default function IncidentMap() {
             INDIA INFORMATION MAP
           </div>
           <div style={{ background: '#0d1117' }}>
-            <ComposableMap
-              projection="geoMercator"
-              projectionConfig={{ scale: 900, center: [83, 22] }}
-              width={600}
-              height={520}
-            >
-              <Geographies geography={GEO_URL}>
-                {({ geographies }) =>
-                  geographies.map(geo => (
-                    <Geography
-                      key={geo.rsmKey}
-                      geography={geo}
-                      fill="#1a2030"
-                      stroke="#FF660033"
-                      strokeWidth={0.8}
-                      style={{ hover: { fill: '#243040' } }}
-                    />
-                  ))
-                }
-              </Geographies>
-              {INCIDENTS.map(inc => (
-                <Marker key={inc.id} coordinates={[inc.lon, inc.lat]}>
-                  <motion.circle
-                    r={8}
-                    fill={TYPE_COLOR[inc.type]}
-                    fillOpacity={0.8}
-                    stroke={TYPE_COLOR[inc.type]}
-                    strokeWidth={1}
-                    animate={{ scale: [1, 1.4, 1] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setSelected(inc)}
-                  />
-                  <motion.circle
-                    r={14}
-                    fill="none"
-                    stroke={TYPE_COLOR[inc.type]}
-                    strokeWidth={1}
-                    animate={{ r: [8, 24], opacity: [0.6, 0] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                  />
-                </Marker>
-              ))}
-            </ComposableMap>
+            <MapContainer center={[22, 80]} zoom={4} style={{ height: 520, width: '100%' }} scrollWheelZoom={false}>
+              <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              {INCIDENTS.map(inc => <CircleMarker key={inc.id} center={[inc.lat, inc.lon]} radius={8}
+                pathOptions={{ color: TYPE_COLOR[inc.type], fillOpacity: 0.8 }} eventHandlers={{ click: () => setSelected(inc) }}>
+                <Popup><strong>{inc.name}</strong><p>{inc.desc}</p></Popup>
+              </CircleMarker>)}
+            </MapContainer>
           </div>
 
           {/* Popup */}
           <AnimatePresence>
             {selected && (
-              <motion.div
+              <MotionCard
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
@@ -97,10 +60,10 @@ export default function IncidentMap() {
               >
                 <div className="flex justify-between items-start">
                   <span className="font-rajdhani font-bold" style={{ color: TYPE_COLOR[selected.type] }}>{selected.name}</span>
-                  <button onClick={() => setSelected(null)} style={{ color: 'var(--text-muted)' }}>✕</button>
+                  <AppButton onClick={() => setSelected(null)} style={{ color: 'var(--text-muted)' }}>✕</AppButton>
                 </div>
                 <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>{selected.desc}</p>
-              </motion.div>
+              </MotionCard>
             )}
           </AnimatePresence>
         </div>
@@ -109,12 +72,12 @@ export default function IncidentMap() {
         <div className="w-full md:w-80 flex flex-col gap-3">
           <div className="font-rajdhani font-bold text-sm px-1" style={{ color: 'var(--saffron)' }}>ACTIVE INCIDENTS</div>
           {INCIDENTS.map((inc, i) => (
-            <motion.div
+            <MotionCard
               key={inc.id}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.06 }}
-              whileHover={{ x: -4 }}
+              
               onClick={() => setSelected(inc)}
               className="card p-4 cursor-pointer"
               style={{ borderColor: TYPE_COLOR[inc.type] + '44' }}
@@ -128,10 +91,10 @@ export default function IncidentMap() {
                 </span>
               </div>
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{inc.desc}</p>
-            </motion.div>
+            </MotionCard>
           ))}
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

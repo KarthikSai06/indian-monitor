@@ -1,5 +1,6 @@
+import { AppButton, AppInput, MotionButton } from '../components/ui/GlassUI';
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCrimeNews } from '../lib/api';
 
@@ -53,7 +54,7 @@ function PriorityBadge({ priority }) {
   const cfg = PRIORITY_CONFIG[priority] || PRIORITY_CONFIG.low;
   return (
     <span style={{
-      fontFamily: 'Rajdhani, sans-serif', fontWeight: 800, fontSize: 9,
+      fontFamily: "var(--font-ui)", fontWeight: 800, fontSize: 9,
       padding: '2px 8px', borderRadius: 4,
       background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`,
       letterSpacing: '0.08em', display: 'inline-flex', alignItems: 'center', gap: 3,
@@ -68,7 +69,7 @@ function CategoryBadge({ category }) {
   const cat = CRIME_CATEGORIES.find(c => c.id === category) || { color: '#ef4444' };
   return (
     <span style={{
-      fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 9,
+      fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: 9,
       padding: '2px 8px', borderRadius: 4,
       background: cat.color + '18', color: cat.color, border: `1px solid ${cat.color}35`,
       letterSpacing: '0.06em',
@@ -88,7 +89,7 @@ function StatsBar({ stats, priorityStats }) {
     }}>
       {/* Total count */}
       <div style={{
-        fontFamily: 'Rajdhani, sans-serif', fontWeight: 800, fontSize: 13,
+        fontFamily: "var(--font-ui)", fontWeight: 800, fontSize: 13,
         color: '#ef4444', display: 'flex', alignItems: 'center', gap: 4,
       }}>
         <span style={{
@@ -105,7 +106,7 @@ function StatsBar({ stats, priorityStats }) {
         if (!cfg || count === 0) return null;
         return (
           <span key={p} style={{
-            fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 11,
+            fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: 11,
             color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.border}`,
             padding: '2px 10px', borderRadius: 12,
           }}>
@@ -122,7 +123,7 @@ function CrimeCard({ article, delay = 0 }) {
   const priorityCfg = PRIORITY_CONFIG[article.priority] || PRIORITY_CONFIG.low;
 
   return (
-    <motion.article
+    <Motion.article
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.2 }}
@@ -164,7 +165,7 @@ function CrimeCard({ article, delay = 0 }) {
           <CategoryBadge category={article.crimeCategory} />
           {article.state && article.state !== 'India' && (
             <span style={{
-              fontFamily: 'Rajdhani, sans-serif', fontWeight: 600, fontSize: 9,
+              fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 9,
               padding: '2px 6px', borderRadius: 4,
               background: 'rgba(99,102,241,0.12)', color: '#818cf8',
               border: '1px solid rgba(99,102,241,0.2)',
@@ -173,8 +174,8 @@ function CrimeCard({ article, delay = 0 }) {
             </span>
           )}
           <span style={{
-            fontFamily: 'Rajdhani, sans-serif', fontSize: 10,
-            color: '#565680', marginLeft: 'auto', whiteSpace: 'nowrap',
+            fontFamily: "var(--font-ui)", fontSize: 10,
+            color: "var(--text-muted)", marginLeft: 'auto', whiteSpace: 'nowrap',
           }}>
             {article.source} · {timeAgo(article.pubDate)}
           </span>
@@ -205,13 +206,13 @@ function CrimeCard({ article, delay = 0 }) {
         {/* Read more */}
         <a href={article.link} target="_blank" rel="noopener noreferrer"
           style={{
-            fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 11,
+            fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: 11,
             color: '#ef4444', textDecoration: 'none',
           }}>
           Read Full Report →
         </a>
       </div>
-    </motion.article>
+    </Motion.article>
   );
 }
 
@@ -221,7 +222,7 @@ function FeaturedCrimeCard({ article }) {
   const priorityCfg = PRIORITY_CONFIG[article.priority] || PRIORITY_CONFIG.low;
 
   return (
-    <motion.article
+    <Motion.article
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3, boxShadow: '0 16px 48px rgba(239,68,68,0.15)' }}
@@ -249,7 +250,7 @@ function FeaturedCrimeCard({ article }) {
           <CategoryBadge category={article.crimeCategory} />
           {article.state && (
             <span style={{
-              fontFamily: 'Rajdhani, sans-serif', fontWeight: 600, fontSize: 10,
+              fontFamily: "var(--font-ui)", fontWeight: 600, fontSize: 10,
               padding: '2px 8px', borderRadius: 4,
               background: 'rgba(99,102,241,0.12)', color: '#818cf8',
               border: '1px solid rgba(99,102,241,0.2)',
@@ -273,18 +274,18 @@ function FeaturedCrimeCard({ article }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <a href={article.link} target="_blank" rel="noopener noreferrer"
             style={{
-              fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 13, color: 'white',
+              fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: 13, color: 'white',
               textDecoration: 'none', padding: '6px 16px', borderRadius: 8,
               background: '#ef4444',
             }}>
             Read Full Report →
           </a>
-          <span style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: 11, color: 'var(--text-muted)' }}>
+          <span style={{ fontFamily: "var(--font-ui)", fontSize: 11, color: 'var(--text-muted)' }}>
             {article.source} · {timeAgo(article.pubDate)}
           </span>
         </div>
       </div>
-    </motion.article>
+    </Motion.article>
   );
 }
 
@@ -309,7 +310,7 @@ export default function CrimeNews() {
   const priorityStats = data?.priorityStats || {};
 
   return (
-    <motion.div variants={pv} initial="initial" animate="animate" exit="exit">
+    <Motion.div variants={pv} initial="initial" animate="animate" exit="exit">
       <style>{`
         @keyframes pulse {
           0%, 100% { opacity: 1; }
@@ -334,7 +335,7 @@ export default function CrimeNews() {
         <div style={{ maxWidth: 1440, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h1 style={{
-              fontFamily: 'Rajdhani, sans-serif', fontWeight: 800, fontSize: isMobile ? 22 : 28,
+              fontFamily: "var(--font-ui)", fontWeight: 800, fontSize: isMobile ? 22 : 28,
               color: '#ef4444', margin: 0, display: 'flex', alignItems: 'center', gap: 8,
               textShadow: '0 0 20px rgba(239,68,68,0.3)',
             }}>
@@ -371,15 +372,15 @@ export default function CrimeNews() {
               const isA = cat.id === activeCat;
               const count = stats[cat.id] || 0;
               return (
-                <button key={cat.id}
+                <AppButton key={cat.id}
                   onClick={() => { setActiveCat(cat.id); setPage(1); }}
                   style={{
                     position: 'relative', flexShrink: 0, whiteSpace: 'nowrap',
-                    fontFamily: 'Rajdhani, sans-serif', fontWeight: 700,
+                    fontFamily: "var(--font-ui)", fontWeight: 700,
                     fontSize: 12, padding: '6px 16px', borderRadius: 100,
                     border: `1px solid ${isA ? cat.color : 'rgba(239,68,68,0.12)'}`,
                     background: isA ? cat.color : 'transparent',
-                    color: isA ? 'white' : '#9090b0',
+                    color: isA ? 'white' : "var(--text-secondary)",
                     cursor: 'pointer',
                     boxShadow: isA ? `0 4px 16px ${cat.color}40` : 'none',
                     transition: 'all 0.15s',
@@ -392,7 +393,7 @@ export default function CrimeNews() {
                       padding: '1px 5px', borderRadius: 8,
                     }}>{count}</span>
                   )}
-                </button>
+                </AppButton>
               );
             })}
           </div>
@@ -400,7 +401,7 @@ export default function CrimeNews() {
           {/* Search */}
           <div style={{ position: 'relative', flexShrink: 0, width: isMobile ? 140 : 220 }}>
             <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 12, pointerEvents: 'none', opacity: 0.5 }}>🔍</span>
-            <input value={search} onChange={e => setSearch(e.target.value)}
+            <AppInput value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search crime news…"
               style={{
                 width: '100%', paddingLeft: 30, paddingRight: 12, paddingTop: 7, paddingBottom: 7,
@@ -410,15 +411,15 @@ export default function CrimeNews() {
                 fontFamily: 'Inter, sans-serif',
                 transition: 'border-color 0.15s',
               }}
-              onFocus={e => e.target.style.borderColor = 'rgba(239,68,68,0.4)'}
-              onBlur={e => e.target.style.borderColor = 'rgba(239,68,68,0.15)'}
+              
+              
             />
           </div>
         </div>
 
         {/* Priority filter row */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: 10, color: '#565680', fontWeight: 700, letterSpacing: '0.08em' }}>
+          <span style={{ fontFamily: "var(--font-ui)", fontSize: 10, color: "var(--text-muted)", fontWeight: 700, letterSpacing: '0.08em' }}>
             PRIORITY:
           </span>
           {[
@@ -427,9 +428,9 @@ export default function CrimeNews() {
             { id: 'medium', label: '🟡 Medium' },
             { id: 'low', label: '🟢 Low' },
           ].map(p => (
-            <button key={p.id} onClick={() => { setPriorityFilter(p.id); setPage(1); }}
+            <AppButton key={p.id} onClick={() => { setPriorityFilter(p.id); setPage(1); }}
               style={{
-                fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 10,
+                fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: 10,
                 padding: '3px 10px', borderRadius: 12, cursor: 'pointer',
                 background: priorityFilter === p.id ? 'rgba(239,68,68,0.15)' : 'transparent',
                 color: priorityFilter === p.id ? '#ef4444' : '#7070a0',
@@ -437,7 +438,7 @@ export default function CrimeNews() {
                 transition: 'all 0.15s',
               }}>
               {p.label}
-            </button>
+            </AppButton>
           ))}
         </div>
       </div>
@@ -445,7 +446,7 @@ export default function CrimeNews() {
       {/* Articles */}
       <div className="page" style={{ paddingTop: 16 }}>
         <AnimatePresence mode="wait">
-          <motion.div key={activeCat + page + priorityFilter}
+          <Motion.div key={activeCat + page + priorityFilter}
             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}>
 
@@ -462,7 +463,7 @@ export default function CrimeNews() {
               }}>
                 <div style={{ fontSize: 48, marginBottom: 12 }}>🔍</div>
                 <div style={{ fontSize: 16, fontWeight: 600, color: '#8888aa' }}>No crime reports found</div>
-                <div style={{ fontSize: 12, marginTop: 4, color: '#565680' }}>Try adjusting your filters or search terms</div>
+                <div style={{ fontSize: 12, marginTop: 4, color: "var(--text-muted)" }}>Try adjusting your filters or search terms</div>
               </div>
             ) : (
               <>
@@ -503,23 +504,23 @@ export default function CrimeNews() {
                 {/* Load more */}
                 {data?.hasMore && (
                   <div style={{ marginTop: 24, textAlign: 'center', paddingBottom: 32 }}>
-                    <motion.button onClick={() => setPage(p => p + 1)} disabled={isFetching}
-                      whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
+                    <MotionButton onClick={() => setPage(p => p + 1)} disabled={isFetching}
+                       
                       style={{
-                        fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 14,
+                        fontFamily: "var(--font-ui)", fontWeight: 700, fontSize: 14,
                         padding: '10px 40px', borderRadius: 12, cursor: 'pointer',
                         background: '#ef4444', color: 'white', border: 'none',
                         boxShadow: '0 4px 16px rgba(239,68,68,0.3)',
                       }}>
                       {isFetching ? '⏳ Loading…' : 'Load More Reports →'}
-                    </motion.button>
+                    </MotionButton>
                   </div>
                 )}
               </>
             )}
-          </motion.div>
+          </Motion.div>
         </AnimatePresence>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

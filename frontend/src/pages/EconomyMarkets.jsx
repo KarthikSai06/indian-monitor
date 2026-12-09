@@ -1,5 +1,6 @@
+import { AppButton } from '../components/ui/GlassUI';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { AreaChart, Area, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { fetchMarkets, fetchLiveMarkets, fetchNews } from '../lib/api';
@@ -33,7 +34,6 @@ function useIsMobile(bp = 768) {
 export default function EconomyMarkets() {
   const [mtab, setMtab] = useState('Overview');
   const [liveIdx, setLiveIdx] = useState([]);
-  const [prevIdx, setPrevIdx] = useState([]);
   const isMobile = useIsMobile();
 
   const { data: mkt } = useQuery({ queryKey: ['markets'], queryFn: fetchMarkets, staleTime: 15 * 60 * 1000 });
@@ -41,12 +41,12 @@ export default function EconomyMarkets() {
 
   useEffect(() => {
     if (!mkt?.indices) return;
-    setLiveIdx(mkt.indices);
+// using query fallback
     const iv = setInterval(async () => {
       try {
         const { indices } = await fetchLiveMarkets();
-        setLiveIdx(prev => { setPrevIdx(prev); return indices; });
-      } catch {}
+        setLiveIdx(indices);
+      } catch (err) { console.debug(err); }
     }, 3000);
     return () => clearInterval(iv);
   }, [mkt?.indices]);
@@ -57,7 +57,7 @@ export default function EconomyMarkets() {
   const goldHistory = mkt?.goldHistory || [];
 
   return (
-    <motion.div variants={pv} initial="initial" animate="animate" exit="exit">
+    <Motion.div variants={pv} initial="initial" animate="animate" exit="exit">
       {/* ─ Market Strip (horizontal ticker) ─ */}
       {indices.length > 0 && (
         <div style={{
@@ -74,7 +74,7 @@ export default function EconomyMarkets() {
             color: '#FF6600', letterSpacing: '0.12em', whiteSpace: 'nowrap',
           }}>📈 LIVE</div>
           <div style={{ flex: 1, overflow: 'hidden', position: 'relative', height: '100%' }}>
-            <motion.div
+            <Motion.div
               style={{ display: 'flex', alignItems: 'center', height: '100%', gap: 0, whiteSpace: 'nowrap' }}
               animate={{ x: ['0%', '-50%'] }}
               transition={{ duration: 40, repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
@@ -84,7 +84,7 @@ export default function EconomyMarkets() {
                 return (
                   <span key={i} style={{ flexShrink: 0, paddingRight: 36, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                     <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, color: '#FF9933' }}>{idx.label}</span>
-                    <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 12, color: '#f0f0f8' }}>
+                    <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 12, color: "var(--text-primary)" }}>
                       {typeof idx.price === 'number' ? idx.price.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : idx.price}
                     </span>
                     <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10, color: up ? '#22c55e' : '#ef4444' }}>
@@ -94,7 +94,7 @@ export default function EconomyMarkets() {
                   </span>
                 );
               })}
-            </motion.div>
+            </Motion.div>
           </div>
         </div>
       )}
@@ -113,14 +113,14 @@ export default function EconomyMarkets() {
         <div className="card card-static" style={{ marginBottom: '1.5rem', overflow: 'hidden' }}>
           <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(255,102,0,0.08)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', color: '#FF6600' }}>📊 GDP GROWTH RATE (%)</span>
-            <span className="hide-mobile" style={{ marginLeft: 'auto', fontFamily: 'var(--font-ui)', fontSize: 10, color: '#565680' }}>FY 2019–2025 — Source: RBI</span>
+            <span className="hide-mobile" style={{ marginLeft: 'auto', fontFamily: 'var(--font-ui)', fontSize: 10, color: "var(--text-muted)" }}>FY 2019–2025 — Source: RBI</span>
           </div>
           <div style={{ padding: '12px 16px' }}>
             <ResponsiveContainer width="100%" height={isMobile ? 160 : 200}>
               <LineChart data={GDP_DATA} margin={{ top: 5, right: 20, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,102,0,0.06)" />
-                <XAxis dataKey="year" tick={{ fill: '#565680', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#565680', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="year" tick={{ fill: "var(--text-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: '#14142a', border: '1px solid rgba(255,102,0,0.2)', borderRadius: 10, fontSize: 12 }} labelStyle={{ color: '#FF9933' }} />
                 <Line type="monotone" dataKey="gdp" stroke="#FF6600" strokeWidth={2.5} dot={{ fill: '#FF6600', r: 3 }} activeDot={{ r: 5, fill: '#FF9933' }} />
               </LineChart>
@@ -143,18 +143,18 @@ export default function EconomyMarkets() {
               flex: isMobile ? '1 1 100%' : '0 0 auto',
             }}>
               {MARKET_TABS.map(t => (
-                <button key={t.id} onClick={() => setMtab(t.id)}
+                <AppButton key={t.id} onClick={() => setMtab(t.id)}
                   style={{
                     fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11,
                     padding: '5px 12px', borderRadius: 100, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                     background: mtab === t.id ? '#FF6600' : 'rgba(255,102,0,0.06)',
-                    color: mtab === t.id ? 'white' : '#9090b0',
+                    color: mtab === t.id ? 'white' : "var(--text-secondary)",
                     border: `1px solid ${mtab === t.id ? '#FF6600' : 'rgba(255,102,0,0.1)'}`,
                     boxShadow: mtab === t.id ? '0 2px 10px rgba(255,102,0,0.3)' : 'none',
                     transition: 'all 0.15s',
                   }}>
                   {t.label}
-                </button>
+                </AppButton>
               ))}
             </div>
           </div>
@@ -163,12 +163,12 @@ export default function EconomyMarkets() {
           <div style={{ padding: isMobile ? 12 : 20 }}>
             <AnimatePresence mode="wait">
               {mtab === 'Overview' && (
-                <motion.div key="ov" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                <Motion.div key="ov" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                   className="grid-responsive-3" style={{ gap: 10, marginBottom: 0 }}>
                   {indices.map((idx, i) => {
                     const up = idx.pct >= 0;
                     return (
-                      <motion.div key={idx.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
+                      <Motion.div key={idx.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
                         whileHover={{ y: -3 }}
                         style={{
                           padding: 14, textAlign: 'center', borderRadius: 'var(--radius-sm)',
@@ -182,14 +182,14 @@ export default function EconomyMarkets() {
                         <div style={{ fontSize: 12, fontFamily: 'var(--font-ui)', fontWeight: 700, marginTop: 4, color: up ? '#22c55e' : '#ef4444' }}>
                           {up ? '▲' : '▼'}{Math.abs(idx.pct).toFixed(2)}%
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     );
                   })}
-                </motion.div>
+                </Motion.div>
               )}
 
               {mtab === 'Stocks' && (
-                <motion.div key="st" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <Motion.div key="st" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <div style={{ overflowX: 'auto', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(255,102,0,0.08)', WebkitOverflowScrolling: 'touch' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 500 }}>
                       <thead>
@@ -204,7 +204,7 @@ export default function EconomyMarkets() {
                       </thead>
                       <tbody>
                         {stocks.map((s, i) => (
-                          <motion.tr key={s.symbol} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}
+                          <Motion.tr key={s.symbol} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: i * 0.02 }}
                             style={{ borderBottom: '1px solid rgba(255,102,0,0.04)', transition: 'background 0.15s', cursor: 'pointer' }}
                             onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,102,0,0.04)'}
@@ -226,22 +226,22 @@ export default function EconomyMarkets() {
                                 </ResponsiveContainer>
                               )}
                             </td>
-                          </motion.tr>
+                          </Motion.tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                </motion.div>
+                </Motion.div>
               )}
 
               {mtab === 'Heatmap' && (
-                <motion.div key="hm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                <Motion.div key="hm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                   className="grid-responsive-3" style={{ gap: 10 }}>
                   {heatmap.map((s, i) => {
                     const up = s.pct >= 0;
                     const int = Math.min(Math.abs(s.pct) / 3, 1);
                     return (
-                      <motion.div key={s.sector} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+                      <Motion.div key={s.sector} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: i * 0.04 }} whileHover={{ scale: 1.06, zIndex: 10 }}
                         style={{
                           padding: isMobile ? 14 : 20, borderRadius: 'var(--radius-sm)', textAlign: 'center', cursor: 'pointer',
@@ -253,14 +253,14 @@ export default function EconomyMarkets() {
                         <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-ui)', color: up ? '#22c55e' : '#ef4444' }}>
                           {up ? '+' : ''}{s.pct.toFixed(2)}%
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     );
                   })}
-                </motion.div>
+                </Motion.div>
               )}
 
               {mtab === 'Gold' && (
-                <motion.div key="gld" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <Motion.div key="gld" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <div style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', color: '#eab308', marginBottom: 16 }}>
                     🥇 GOLD PRICE — ₹ per 10g (30 Days)
                   </div>
@@ -273,13 +273,13 @@ export default function EconomyMarkets() {
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,102,0,0.06)" />
-                      <XAxis dataKey="day" tick={{ fill: '#565680', fontSize: 9 }} axisLine={false} />
-                      <YAxis tick={{ fill: '#565680', fontSize: 9 }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
+                      <XAxis dataKey="day" tick={{ fill: "var(--text-muted)", fontSize: 9 }} axisLine={false} />
+                      <YAxis tick={{ fill: "var(--text-muted)", fontSize: 9 }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={{ background: '#14142a', border: '1px solid rgba(234,179,8,0.25)', borderRadius: 10 }} labelStyle={{ color: '#eab308' }} />
                       <Area type="monotone" dataKey="price" stroke="#eab308" strokeWidth={2} fill="url(#goldG)" />
                     </AreaChart>
                   </ResponsiveContainer>
-                </motion.div>
+                </Motion.div>
               )}
             </AnimatePresence>
           </div>
@@ -319,6 +319,6 @@ export default function EconomyMarkets() {
           )}
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }

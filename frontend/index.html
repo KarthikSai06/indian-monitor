@@ -1,18 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" suppressHydrationWarning>
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇮🇳</text></svg>" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Bharat Monitor — India's Live Intelligence Hub. Real-time news, AI insights, weather, and markets in 10 Indian languages." />
+    <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Bharat Monitor — India's Live Intelligence Hub. Real-time news, AI insights, weather, and markets in 16 Indian languages." />
     <meta name="keywords" content="India news, live news, bharat, Indian politics, economy, cricket, Gemini AI" />
     <meta property="og:title" content="Bharat Monitor — India's Live Intelligence Hub" />
-    <meta property="og:description" content="Real-time Indian news, AI-powered insights in 10 languages" />
+    <meta property="og:description" content="Real-time Indian news, AI-powered insights in 16 languages" />
     <title>Bharat Monitor — India's Live Intelligence Hub</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+    />
+
+    <script>
+      ;(function () {
+        try {
+          var t = null
+          var raw = localStorage.getItem('bharat-monitor-store')
+          if (raw) {
+            var parsed = JSON.parse(raw)
+            t = parsed && parsed.state && parsed.state.theme
+          }
+          if (t !== 'light' && t !== 'dark') {
+            t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          }
+          document.documentElement.setAttribute('data-theme', t)
+          document.documentElement.style.colorScheme = t
+          document.addEventListener('DOMContentLoaded', function () {
+            var m = document.querySelectorAll('meta[name="theme-color"]')
+            for (var j = 0; j < m.length; j++) m[j].setAttribute('content', t === 'dark' ? '#08090a' : '#fbfbfc')
+          })
+          try {
+            if (sessionStorage.getItem('bm-entered')) document.documentElement.setAttribute('data-entered', '')
+          } catch (e) {}
+        } catch (e) {}
+      })()
+    </script>
 
     <!-- ── Google Translate: hide the default toolbar ── -->
     <style>
-      /* Hide the floating Google Translate toolbar */
       .goog-te-banner-frame,
       .goog-te-balloon-frame,
       #goog-gt-tt,
@@ -24,19 +57,14 @@
         display: none !important;
         visibility: hidden !important;
       }
-
-      /* Prevent the body top offset that Google Translate adds */
       body {
         top: 0 !important;
       }
-
-      /* Hide the Google Translate frame that sits at the top */
       iframe.goog-te-banner-frame {
         display: none !important;
       }
     </style>
 
-    <!-- Google Translate initialiser -->
     <script type="text/javascript">
       function googleTranslateElementInit() {
         new google.translate.TranslateElement(
@@ -57,9 +85,7 @@
     ></script>
   </head>
   <body>
-    <!-- Hidden Google Translate mount point -->
     <div id="google_translate_element" style="display:none;visibility:hidden;"></div>
-
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

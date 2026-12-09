@@ -1,18 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { fetchNews, fetchLiveStreams } from '../lib/api';
-import NewsCard from '../components/ui/NewsCard';
-import SkeletonCard from '../components/ui/SkeletonCard';
-import TickerBar from '../components/ui/TickerBar';
-import LiveChannelsGrid from '../components/ui/LiveChannelsGrid';
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { GlassButton } from '../components/liquid-glass/glass-button'
+import { GlassTabs } from '../components/liquid-glass/glass-tabs'
+import LiveChannelsGrid from '../components/ui/LiveChannelsGrid'
+import NewsCard from '../components/ui/NewsCard'
+import TickerBar from '../components/ui/TickerBar'
+import { fetchLiveStreams, fetchNews, fetchTelemetry } from '../lib/api'
 
-const pv = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
-
-
-
-// ─── All Indian States & UTs (Alphabetical) ──────────────────────────────────
 const ALL_STATES = [
   { key: 'andaman', label: 'Andaman and Nicobar' },
   { key: 'andhra', label: 'Andhra Pradesh' },
@@ -50,323 +45,282 @@ const ALL_STATES = [
   { key: 'uttar-pradesh', label: 'Uttar Pradesh' },
   { key: 'uttarakhand', label: 'Uttarakhand' },
   { key: 'west-bengal', label: 'West Bengal' },
-];
-
-const VISIBLE = 4;
+]
 
 function useDebounce(val, ms) {
-  const [d, setD] = useState(val);
-  React.useEffect(() => { const t = setTimeout(() => setD(val), ms); return () => clearTimeout(t); }, [val, ms]);
-  return d;
-}
-
-function useIsMobile(breakpoint = 768) {
-  const [is, setIs] = useState(window.innerWidth < breakpoint);
+  const [debounced, setDebounced] = useState(val)
   useEffect(() => {
-    const h = () => setIs(window.innerWidth < breakpoint);
-    window.addEventListener('resize', h);
-    return () => window.removeEventListener('resize', h);
-  }, [breakpoint]);
-  return is;
+    const t = setTimeout(() => setDebounced(val), ms)
+    return () => clearTimeout(t)
+  }, [val, ms])
+  return debounced
 }
 
-// ─── NewsListContainer ──────────────────────────────────────────────────────
 function NewsListContainer({ articles, isLoading, isFetching, onLoadMore, hasMore }) {
   return (
-    <div style={{
-      borderRadius: 'var(--radius)', overflow: 'hidden',
-      border: '1px solid rgba(255,102,0,0.08)',
-      background: 'var(--glass-bg)',
-    }}>
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
       {isLoading ? (
-        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {Array(6).fill(0).map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: 68 }} />
+        <div className="flex flex-col gap-3 p-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="skeleton h-16 rounded-xl" />
           ))}
         </div>
       ) : articles.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
-          <div style={{ fontSize: 40, marginBottom: 8 }}>📭</div>
+        <div className="px-4 py-12 text-center font-mono text-caption text-muted-foreground">
           No articles found
         </div>
       ) : (
         <>
           {articles.map((a, i) => (
-            <NewsCard key={a.id || a.link || i} article={a} delay={i * 0.02} />
+            <NewsCard key={`${a.id || a.link || 'art'}-${i}`} article={a} />
           ))}
-          {hasMore && (
-            <div style={{ padding: 16, textAlign: 'center', borderTop: '1px solid rgba(255,102,0,0.06)' }}>
-              <motion.button onClick={onLoadMore} disabled={isFetching}
-                whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-                className="btn-primary">
-                {isFetching ? '⏳ Loading…' : 'Load More →'}
-              </motion.button>
+          {hasMore ? (
+            <div className="flex justify-center border-t border-border p-4">
+              <GlassButton material="tinted" size="sm" onClick={onLoadMore} disabled={isFetching}>
+                {isFetching ? 'Loading…' : 'Load more →'}
+              </GlassButton>
             </div>
-          )}
+          ) : null}
         </>
       )}
     </div>
-  );
+  )
 }
 
-
-
-// ─── State Selector ──────────────────────────────────────────────────────────
 function StateSelector({ activeState, setActiveState }) {
-  const [stateSearch, setStateSearch] = useState('');
-  const isMobile = useIsMobile();
+  const [stateSearch, setStateSearch] = useState('')
 
   const filtered = stateSearch.trim()
-    ? ALL_STATES.filter(s => s.label.toLowerCase().includes(stateSearch.toLowerCase()))
-    : ALL_STATES;
+    ? ALL_STATES.filter((s) => s.label.toLowerCase().includes(stateSearch.toLowerCase()))
+    : ALL_STATES
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {/* Search + count row */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ position: 'relative', flex: '0 0 auto', width: isMobile ? 160 : 200 }}>
-          <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 11, pointerEvents: 'none', opacity: 0.5 }}>🔍</span>
-          <input
-            value={stateSearch}
-            onChange={e => setStateSearch(e.target.value)}
-            placeholder="Search state…"
-            style={{
-              width: '100%', paddingLeft: 28, paddingRight: 10, paddingTop: 6, paddingBottom: 6,
-              borderRadius: 20, fontSize: 11,
-              background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,102,0,0.15)',
-              color: 'var(--text-primary)', outline: 'none',
-              fontFamily: 'var(--font-ui)',
-              transition: 'border-color 0.15s',
-            }}
-            onFocus={e => e.target.style.borderColor = 'rgba(255,102,0,0.4)'}
-            onBlur={e => e.target.style.borderColor = 'rgba(255,102,0,0.15)'}
-          />
-        </div>
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 10, color: '#565680', whiteSpace: 'nowrap' }}>
-          {filtered.length} of {ALL_STATES.length} states
+    <div className="flex min-w-0 flex-col gap-2.5 border-t border-border pt-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <input
+          value={stateSearch}
+          onChange={(e) => setStateSearch(e.target.value)}
+          placeholder="Filter state or UT…"
+          className="h-9 w-full rounded-full border border-border bg-surface px-3.5 text-caption text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none sm:w-52"
+        />
+        <span className="font-mono text-micro text-muted-foreground tabular-nums">
+          {filtered.length} of {ALL_STATES.length} regions
         </span>
-        {stateSearch && (
-          <button onClick={() => setStateSearch('')} style={{
-            fontFamily: 'var(--font-ui)', fontSize: 10, color: '#FF6600', background: 'none',
-            border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline',
-          }}>Clear</button>
-        )}
+        {stateSearch ? (
+          <button
+            type="button"
+            onClick={() => setStateSearch('')}
+            className="font-mono text-micro text-foreground underline underline-offset-4"
+          >
+            Clear
+          </button>
+        ) : null}
       </div>
 
-      {/* Scrollable state pills */}
-      <div className="state-pill-scroll" style={{
-        display: 'flex', gap: 6, overflowX: 'auto', overflowY: 'hidden',
-        paddingBottom: 4,
-        scrollbarWidth: 'thin',
-        scrollbarColor: 'rgba(255,102,0,0.25) transparent',
-      }}>
-        <style>{`
-          .state-pill-scroll::-webkit-scrollbar { height: 3px; }
-          .state-pill-scroll::-webkit-scrollbar-track { background: transparent; }
-          .state-pill-scroll::-webkit-scrollbar-thumb { background: rgba(255,102,0,0.25); border-radius: 3px; }
-          .state-pill-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,102,0,0.45); }
-        `}</style>
+      <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-1">
         {filtered.length === 0 ? (
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: '#565680', padding: '4px 0' }}>
-            No states match "{stateSearch}"
+          <span className="py-1 font-mono text-caption text-muted-foreground">
+            No states match &ldquo;{stateSearch}&rdquo;
           </span>
         ) : (
-          filtered.map(s => (
-            <motion.button key={s.key}
-              onClick={() => { setActiveState(s.key); setStateSearch(''); }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              style={{
-                fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11,
-                padding: '5px 14px', borderRadius: 100, cursor: 'pointer',
-                whiteSpace: 'nowrap', flexShrink: 0,
-                background: activeState === s.key ? '#FF6600' : 'var(--bg-card-solid)',
-                color: activeState === s.key ? 'white' : 'var(--text-secondary)',
-                border: `1px solid ${activeState === s.key ? '#FF6600' : 'rgba(255,102,0,0.12)'}`,
-                boxShadow: activeState === s.key ? '0 4px 12px rgba(255,102,0,0.25)' : 'none',
-                transition: 'background 0.15s, border-color 0.15s',
-              }}>
-              {s.label}
-            </motion.button>
-          ))
+          filtered.map((s) => {
+            const active = activeState === s.key
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => {
+                  setActiveState(s.key)
+                  setStateSearch('')
+                }}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-caption font-medium transition-colors ${
+                  active
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border bg-surface text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                }`}
+              >
+                {s.label}
+              </button>
+            )
+          })
         )}
       </div>
     </div>
-  );
+  )
 }
 
-
 export default function News() {
-  const [subTab, setSubTab] = useState('national');
-  const [activeState, setActiveState] = useState('andhra');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const q = useDebounce(search, 350);
-  const isMobile = useIsMobile();
-  const { t } = useTranslation();
+  const [subTab, setSubTab] = useState('national')
+  const [activeState, setActiveState] = useState('andhra')
+  const [search, setSearch] = useState('')
+  const [moodFilter, setMoodFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const q = useDebounce(search, 350)
+  const { t } = useTranslation()
+
+  const { data: telemetryStats } = useQuery({
+    queryKey: ['news-telemetry-counts'],
+    queryFn: fetchTelemetry,
+    staleTime: 5 * 60 * 1000,
+  })
+  const counts = telemetryStats?.stats?.categoryCounts || {}
 
   const SUB_NAVS = [
-    { id: 'national',       label: `🇮🇳 National News` },
-    { id: 'state',          label: `🏛️ State News` },
-    { id: 'sports',         label: `🏏 Sports News` },
-    { id: 'cinema',         label: `🎬 Cinema News` },
-    { id: 'technology',     label: `💻 Technology` },
-    { id: 'defence',        label: `🎯 Defence News` },
-    { id: 'crime',          label: `🚨 Crime News` },
-    { id: 'currentAffairs', label: `📅 Current Affairs` },
-  ];
+    { id: 'national', label: counts.national ? `National (${counts.national})` : 'National' },
+    { id: 'state', label: 'States' },
+    { id: 'sports', label: counts.sports ? `Sports (${counts.sports})` : 'Sports' },
+    { id: 'cinema', label: counts.entertainment ? `Cinema (${counts.entertainment})` : 'Cinema' },
+    { id: 'technology', label: counts.technology ? `Technology (${counts.technology})` : 'Technology' },
+    { id: 'defence', label: counts.defence ? `Defence (${counts.defence})` : 'Defence' },
+    { id: 'crime', label: counts.crime ? `Crime (${counts.crime})` : 'Crime' },
+    { id: 'currentAffairs', label: counts.currentaffairs ? `Current Affairs (${counts.currentaffairs})` : 'Current Affairs' },
+  ]
 
-  const cat = subTab === 'state' ? activeState
-    : subTab === 'currentAffairs' ? 'currentaffairs'
-    : subTab === 'cinema' ? 'entertainment'
-    : subTab === 'sports' ? 'sports'
-    : subTab === 'technology' ? 'technology'
-    : subTab === 'defence' ? 'defence'
-    : subTab === 'crime' ? 'crime'
-    : subTab;
+  const cat =
+    subTab === 'state'
+      ? activeState
+      : subTab === 'currentAffairs'
+        ? 'currentaffairs'
+        : subTab === 'cinema'
+          ? 'entertainment'
+          : subTab
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ['news', cat, page, q],
     queryFn: () => fetchNews(cat, page, q),
-    keepPreviousData: true,
+    placeholderData: (prev) => prev,
     refetchInterval: 5 * 60 * 1000,
-  });
+  })
 
-  // Fetch dynamic live stream video IDs from backend
   const { data: liveData } = useQuery({
     queryKey: ['live-streams'],
     queryFn: fetchLiveStreams,
     staleTime: 10 * 60 * 1000,
     refetchInterval: 10 * 60 * 1000,
-  });
-  const liveChannels = liveData?.channels || [];
+  })
+  const liveChannels = liveData?.channels || []
 
-  const articles = data?.articles || [];
+  const rawArticles = data?.articles || []
+  const articles = rawArticles.filter((a) => {
+    if (moodFilter === 'priority') return (a.importance || 3) >= 4
+    if (moodFilter === 'positive') return a.sentiment === 'positive'
+    if (moodFilter === 'negative') return a.sentiment === 'negative'
+    if (moodFilter === '6h') {
+      const ts = new Date(a.pubDate || a.publishedAt || 0).getTime()
+      const refNow = dataUpdatedAt || ts
+      return ts > 0 && refNow - ts <= 6 * 3600 * 1000
+    }
+    return true
+  })
+  const splitIndex = Math.ceil((articles.length - 1) / 2) + 1
+  const colOneArticles = articles.slice(1, splitIndex)
+  const colTwoArticles = articles.slice(splitIndex)
 
   return (
-    <motion.div variants={pv} initial="initial" animate="animate" exit="exit">
-      {/* Ticker */}
+    <div className="min-w-0">
       <TickerBar items={articles.slice(0, 10)} />
 
-      {/* Live Channels Grid from Home Page */}
-      <LiveChannelsGrid channels={liveChannels} />
-
-      {/* Sub-nav bar */}
-      <div style={{
-        position: 'sticky', top: 106, zIndex: 25,
-        padding: isMobile ? '8px 12px' : '10px 24px',
-        background: 'var(--bg-card)', backdropFilter: 'blur(16px)',
-        borderBottom: '1px solid rgba(255,102,0,0.08)',
-        display: 'flex', flexDirection: 'column', gap: 8,
-      }}>
-        {/* Scrollbar + search row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* Horizontally scrollable pill tabs */}
-          <div className="news-pill-scroll" style={{
-            flex: 1, overflowX: 'auto', overflowY: 'hidden',
-            display: 'flex', gap: 6, paddingBottom: 4,
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'rgba(255,102,0,0.3) transparent',
-          }}>
-            <style>{`
-              .news-pill-scroll::-webkit-scrollbar { height: 4px; }
-              .news-pill-scroll::-webkit-scrollbar-track { background: transparent; }
-              .news-pill-scroll::-webkit-scrollbar-thumb { background: rgba(255,102,0,0.3); border-radius: 4px; }
-              .news-pill-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,102,0,0.5); }
-            `}</style>
-            {SUB_NAVS.map(t => {
-              const isA = t.id === subTab;
-              return (
-                <button key={t.id} onClick={() => { setSubTab(t.id); setPage(1); }}
-                  className={`pill-tab ${isA ? 'active' : ''}`}
-                  style={{ position: 'relative', flexShrink: 0, whiteSpace: 'nowrap' }}>
-                  {isA && (
-                    <motion.div layoutId="newsSubPill"
-                      style={{ position: 'absolute', inset: 0, borderRadius: 100, background: 'var(--saffron)' }}
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }} />
-                  )}
-                  <span style={{ position: 'relative', zIndex: 1 }}>{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Search input */}
-          <div style={{ position: 'relative', flexShrink: 0, width: isMobile ? 140 : 220 }}>
-            <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 12, pointerEvents: 'none', opacity: 0.5 }}>🔍</span>
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('common.search', 'Search news…')}
-              style={{
-                width: '100%', paddingLeft: 30, paddingRight: 12, paddingTop: 7, paddingBottom: 7,
-                borderRadius: 20, fontSize: 12,
-                background: 'var(--bg-card2)', border: '1px solid var(--border)',
-                color: 'var(--text-primary)', outline: 'none',
-                fontFamily: 'var(--font-body)',
-                transition: 'border-color 0.15s',
-              }}
-              onFocus={e => e.target.style.borderColor = 'rgba(255,102,0,0.3)'}
-              onBlur={e => e.target.style.borderColor = 'var(--border)'}
-            />
-          </div>
+      {liveChannels.length > 0 ? (
+        <div className="page pb-4 pt-6">
+          <LiveChannelsGrid channels={liveChannels} />
         </div>
+      ) : null}
 
-        {/* State selector row */}
-        <AnimatePresence>
-          {subTab === 'state' && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-              <StateSelector activeState={activeState} setActiveState={setActiveState} />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Articles */}
-      <div className="page" style={{ paddingTop: 16 }}>
-        <AnimatePresence mode="wait">
-          <motion.div key={cat + page}
-            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}>
-
-            {/* Featured first article */}
-            {!isLoading && articles[0] && <NewsCard article={articles[0]} featured />}
-
-            {/* Two column layout for the rest (responsive) */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
-              gap: 16, marginTop: 12,
-            }}>
-              {/* Column 1 */}
-              <NewsListContainer
-                articles={articles.slice(1, Math.ceil(articles.length / 2) + 1)}
-                isLoading={isLoading}
-                isFetching={isFetching}
-                onLoadMore={() => setPage(p => p + 1)}
-                hasMore={false}
+      <div className="sticky top-16 z-20 border-y border-rail bg-background/85 backdrop-blur-md">
+        <div className="flex min-w-0 flex-col gap-3 px-4 py-3 sm:px-8">
+          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 max-w-full overflow-x-auto pb-1 md:pb-0">
+              <GlassTabs
+                size="sm"
+                aria-label="News desk"
+                value={subTab}
+                onValueChange={(value) => {
+                  setSubTab(value)
+                  setPage(1)
+                }}
+                options={SUB_NAVS.map((tab) => ({ value: tab.id, label: tab.label }))}
               />
-              {/* Column 2 */}
-              {!isLoading && articles.length > 2 && !isMobile && (
-                <NewsListContainer
-                  articles={articles.slice(Math.ceil(articles.length / 2) + 1)}
-                  isLoading={false}
-                  isFetching={false}
-                  hasMore={false}
-                />
-              )}
             </div>
 
-            {/* Load more */}
-            {data?.hasMore && !isLoading && (
-              <div style={{ marginTop: 24, textAlign: 'center' }}>
-                <motion.button onClick={() => setPage(p => p + 1)} disabled={isFetching}
-                  whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-                  className="btn-primary" style={{ padding: '10px 40px', fontSize: 15, borderRadius: 12 }}>
-                  {isFetching ? '⏳ Loading…' : 'Load More →'}
-                </motion.button>
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('common.search', 'Search stories…')}
+              className="h-10 w-full shrink-0 rounded-full border border-border bg-surface px-4 text-body-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none md:w-60"
+            />
+          </div>
+
+          {subTab === 'state' ? (
+            <StateSelector activeState={activeState} setActiveState={setActiveState} />
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2.5">
+            <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
+              Filter:
+            </span>
+            {[
+              ['all', 'All Stories'],
+              ['priority', 'High Priority'],
+              ['6h', 'Last 6h'],
+              ['positive', 'Positive'],
+              ['negative', 'Critical'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMoodFilter(id)}
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+                  moodFilter === id
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
-    </motion.div>
-  );
+
+      <div className="page pt-6">
+        {!isLoading && articles[0] ? (
+          <div className="mb-6 rounded-[28px] bg-stage p-3 sm:p-5">
+            <NewsCard article={articles[0]} featured />
+          </div>
+        ) : null}
+
+        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
+          <NewsListContainer
+            articles={isLoading ? [] : colOneArticles}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            onLoadMore={() => setPage((p) => p + 1)}
+            hasMore={false}
+          />
+          {!isLoading && colTwoArticles.length > 0 ? (
+            <NewsListContainer
+              articles={colTwoArticles}
+              isLoading={false}
+              isFetching={false}
+              onLoadMore={() => {}}
+              hasMore={false}
+            />
+          ) : null}
+        </div>
+
+        {data?.hasMore && !isLoading ? (
+          <div className="mt-6 flex justify-center">
+            <GlassButton
+              material="tinted"
+              size="md"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={isFetching}
+            >
+              {isFetching ? 'Loading…' : 'Load more stories →'}
+            </GlassButton>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
 }

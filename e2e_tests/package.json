@@ -1,0 +1,17 @@
+{
+  "name": "bharat-monitor-e2e-cucumber",
+  "version": "1.0.0",
+  "description": "E2E BDD Test Suite for Bharat Monitor using Playwright and Cucumber",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "cucumber-js",
+    "test:headed": "cucumber-js --world-parameters '{\"headless\":false}'",
+    "test:report": "cucumber-js --format html:reports/cucumber-report.html"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^11.2.0",
+    "@playwright/test": "^1.50.0",
+    "playwright": "^1.50.0"
+  }
+}

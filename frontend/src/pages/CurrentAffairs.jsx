@@ -1,5 +1,6 @@
+import { MotionButton, AppCard, MotionCard } from '../components/ui/GlassUI';
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { fetchNews } from '../lib/api';
 
@@ -37,7 +38,7 @@ export default function CurrentAffairs() {
   const newsFiltered = activeFilter === 'All' ? articles : articles.filter(a => a.category === activeFilter);
 
   return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
+    <Motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.25 }} className="page">
       <h2 className="font-rajdhani font-bold text-xl mb-4" style={{ color: 'var(--saffron)' }}>📅 CURRENT AFFAIRS TIMELINE</h2>
 
       {/* Filter pills */}
@@ -46,11 +47,11 @@ export default function CurrentAffairs() {
           const active = cat === activeFilter;
           const color = CAT_COLOR[cat] || 'var(--saffron)';
           return (
-            <motion.button
+            <MotionButton
               key={cat}
               onClick={() => setActiveFilter(cat)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              
+              
               className="relative px-4 py-1.5 rounded-full text-xs font-rajdhani font-bold"
               style={{
                 background: active ? color + '22' : 'var(--bg-card2)',
@@ -59,7 +60,7 @@ export default function CurrentAffairs() {
               }}
             >
               {active && (
-                <motion.div
+                <Motion.div
                   layoutId="filterPill"
                   className="absolute inset-0 rounded-full"
                   style={{ background: color + '15' }}
@@ -67,7 +68,7 @@ export default function CurrentAffairs() {
                 />
               )}
               {cat}
-            </motion.button>
+            </MotionButton>
           );
         })}
       </div>
@@ -80,7 +81,7 @@ export default function CurrentAffairs() {
         <div className="flex flex-col gap-6">
           <AnimatePresence>
             {filtered.map((event, i) => (
-              <motion.div
+              <Motion.div
                 key={event.id}
                 initial={{ opacity: 0, x: event.side === 'left' ? -40 : 40 }}
                 whileInView={{ opacity: 1, x: 0 }}
@@ -90,7 +91,7 @@ export default function CurrentAffairs() {
                 className={`flex ${event.side === 'right' ? 'md:flex-row-reverse' : 'md:flex-row'} items-center gap-4`}
               >
                 <div className={`flex-1 ${event.side === 'right' ? 'md:text-right' : ''}`}>
-                  <div className="card p-4" style={{ borderColor: (CAT_COLOR[event.category] || 'var(--saffron)') + '44' }}>
+                  <AppCard className="card p-4" style={{ borderColor: (CAT_COLOR[event.category] || 'var(--saffron)') + '44' }}>
                     <div className="flex items-start gap-3">
                       <span className="text-2xl flex-shrink-0">{event.icon}</span>
                       <div>
@@ -104,7 +105,7 @@ export default function CurrentAffairs() {
                         <h3 className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{event.title}</h3>
                       </div>
                     </div>
-                  </div>
+                  </AppCard>
                 </div>
 
                 {/* Center dot */}
@@ -112,7 +113,7 @@ export default function CurrentAffairs() {
                   style={{ background: CAT_COLOR[event.category] || 'var(--saffron)', boxShadow: `0 0 10px ${CAT_COLOR[event.category] || 'var(--saffron)'}66` }} />
 
                 <div className="flex-1 hidden md:block" />
-              </motion.div>
+              </Motion.div>
             ))}
           </AnimatePresence>
         </div>
@@ -124,7 +125,7 @@ export default function CurrentAffairs() {
           <h3 className="font-rajdhani font-bold text-sm mb-4" style={{ color: 'var(--saffron)' }}>📋 GOVERNMENT PRESS RELEASES</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {newsFiltered.slice(0, 6).map((a, i) => (
-              <motion.div
+              <MotionCard
                 key={a.id || i}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -138,11 +139,11 @@ export default function CurrentAffairs() {
                   className="text-xs font-rajdhani font-semibold" style={{ color: 'var(--saffron)' }}>
                   Read More →
                 </a>
-              </motion.div>
+              </MotionCard>
             ))}
           </div>
         </div>
       )}
-    </motion.div>
+    </Motion.div>
   );
 }

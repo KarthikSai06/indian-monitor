@@ -1,438 +1,318 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import PATHWAYS from '../data/educationPathways';
+import { useEffect, useMemo, useState } from 'react'
+import PATHWAYS from '../data/educationPathways'
 
-// ─── Type Configuration ──────────────────────────────────────────────────────
 const TYPE_CONFIG = {
-  level:    { bg: '#22c55e15', border: '#22c55e30', accent: '#22c55e', badge: 'LEVEL' },
-  stream:   { bg: '#3b82f615', border: '#3b82f630', accent: '#3b82f6', badge: 'STREAM' },
-  degree:   { bg: '#8b5cf615', border: '#8b5cf630', accent: '#8b5cf6', badge: 'DEGREE' },
-  branch:   { bg: '#06b6d415', border: '#06b6d430', accent: '#06b6d4', badge: 'BRANCH' },
-  pg:       { bg: '#f9731615', border: '#f9731630', accent: '#f97316', badge: 'PG' },
-  research: { bg: '#a855f715', border: '#a855f730', accent: '#a855f7', badge: 'RESEARCH' },
-  career:   { bg: '#ef444415', border: '#ef444430', accent: '#ef4444', badge: 'CAREER' },
-  careers:  { bg: '#ec489915', border: '#ec489930', accent: '#ec4899', badge: 'CAREERS' },
-  job:      { bg: '#10b98115', border: '#10b98130', accent: '#10b981', badge: 'JOB' },
-  cert:     { bg: '#eab30815', border: '#eab30830', accent: '#eab308', badge: 'CERT' },
-  certs:    { bg: '#eab30815', border: '#eab30830', accent: '#eab308', badge: 'CERTS' },
-  note:     { bg: '#64748b15', border: '#64748b30', accent: '#64748b', badge: 'INFO' },
-  super:    { bg: '#dc262615', border: '#dc262630', accent: '#dc2626', badge: 'SPECIALITY' },
-  upgrade:  { bg: '#0ea5e915', border: '#0ea5e930', accent: '#0ea5e9', badge: 'LATERAL' },
-};
+  level: { accent: '#16a34a', badge: 'LEVEL' },
+  stream: { accent: '#2563eb', badge: 'STREAM' },
+  degree: { accent: '#7c3aed', badge: 'DEGREE' },
+  branch: { accent: '#0891b2', badge: 'BRANCH' },
+  pg: { accent: '#ea580c', badge: 'PG' },
+  research: { accent: '#9333ea', badge: 'RESEARCH' },
+  career: { accent: '#dc2626', badge: 'CAREER' },
+  careers: { accent: '#db2777', badge: 'CAREERS' },
+  job: { accent: '#059669', badge: 'JOB' },
+  cert: { accent: '#ca8a04', badge: 'CERT' },
+  certs: { accent: '#ca8a04', badge: 'CERTS' },
+  note: { accent: '#64748b', badge: 'INFO' },
+  super: { accent: '#b91c1c', badge: 'SPECIALITY' },
+  upgrade: { accent: '#0284c7', badge: 'LATERAL' },
+}
 
-// ─── Precompute matching node paths for search ───────────────────────────────
-function buildMatchSet(nodes, term, parentPath = '') {
-  const matchSet = new Set();
-  if (!term) return matchSet;
-  const lowerTerm = term.toLowerCase();
+function buildMatchSet(nodes, term) {
+  const matchSet = new Set()
+  if (!term) return matchSet
+  const lowerTerm = term.toLowerCase()
 
-  // Recursively add all descendant paths
   function addAllDescendants(nodeList, path) {
     for (let i = 0; i < nodeList.length; i++) {
-      const childPath = path ? `${path}-${i}` : `${i}`;
-      matchSet.add(childPath);
+      const childPath = path ? `${path}-${i}` : `${i}`
+      matchSet.add(childPath)
       if (nodeList[i].children) {
-        addAllDescendants(nodeList[i].children, childPath);
+        addAllDescendants(nodeList[i].children, childPath)
       }
     }
   }
 
   function walk(nodeList, path) {
-    let anyMatch = false;
+    let anyMatch = false
     for (let i = 0; i < nodeList.length; i++) {
-      const n = nodeList[i];
-      const nodePath = path ? `${path}-${i}` : `${i}`;
+      const n = nodeList[i]
+      const nodePath = path ? `${path}-${i}` : `${i}`
       const selfMatch =
         (n.label && n.label.toLowerCase().includes(lowerTerm)) ||
         (n.exam && n.exam.toLowerCase().includes(lowerTerm)) ||
         (n.note && n.note.toLowerCase().includes(lowerTerm)) ||
-        (n.colleges && n.colleges.some(c => c.toLowerCase().includes(lowerTerm)));
+        (n.colleges && n.colleges.some((c) => c.toLowerCase().includes(lowerTerm)))
 
-      let childMatch = false;
+      let childMatch = false
       if (n.children && n.children.length > 0) {
-        childMatch = walk(n.children, nodePath);
+        childMatch = walk(n.children, nodePath)
       }
 
       if (selfMatch || childMatch) {
-        matchSet.add(nodePath);
-        anyMatch = true;
-        // Add all parent paths
-        const parts = nodePath.split('-');
+        matchSet.add(nodePath)
+        anyMatch = true
+        const parts = nodePath.split('-')
         for (let j = 1; j < parts.length; j++) {
-          matchSet.add(parts.slice(0, j).join('-'));
+          matchSet.add(parts.slice(0, j).join('-'))
         }
-        // If this node itself matches, also add ALL its descendants
         if (selfMatch && n.children) {
-          addAllDescendants(n.children, nodePath);
+          addAllDescendants(n.children, nodePath)
         }
       }
     }
-    return anyMatch;
+    return anyMatch
   }
 
-  walk(nodes, '');
-  return matchSet;
+  walk(nodes, '')
+  return matchSet
 }
 
-// ─── Salary Badge ────────────────────────────────────────────────────────────
 function SalaryBadge({ salary }) {
-  if (!salary || (!salary.entry && !salary.mid && !salary.senior)) return null;
+  if (!salary || (!salary.entry && !salary.mid && !salary.senior)) return null
   return (
-    <div style={{
-      display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6,
-    }}>
-      {salary.entry && (
-        <span style={{
-          fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 9,
-          padding: '2px 8px', borderRadius: 6,
-          background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.2)',
-          color: '#22c55e',
-        }}>Entry: ₹{salary.entry}</span>
-      )}
-      {salary.mid && (
-        <span style={{
-          fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 9,
-          padding: '2px 8px', borderRadius: 6,
-          background: 'rgba(234,179,8,0.12)', border: '1px solid rgba(234,179,8,0.2)',
-          color: '#eab308',
-        }}>Mid: ₹{salary.mid}</span>
-      )}
-      {salary.senior && (
-        <span style={{
-          fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 9,
-          padding: '2px 8px', borderRadius: 6,
-          background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.2)',
-          color: '#f97316',
-        }}>Senior: ₹{salary.senior}</span>
-      )}
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {salary.entry ? (
+        <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-micro text-foreground">
+          Entry: ₹{salary.entry}
+        </span>
+      ) : null}
+      {salary.mid ? (
+        <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-micro text-muted-foreground">
+          Mid: ₹{salary.mid}
+        </span>
+      ) : null}
+      {salary.senior ? (
+        <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-micro text-muted-foreground">
+          Senior: ₹{salary.senior}
+        </span>
+      ) : null}
     </div>
-  );
+  )
 }
 
-// ─── Tree Node Component ─────────────────────────────────────────────────────
 function TreeNode({ node, depth = 0, searchTerm = '', path = '0', matchSet = null }) {
-  const [expanded, setExpanded] = useState(depth < 1);
-  const hasChildren = node.children && node.children.length > 0;
-  const cfg = TYPE_CONFIG[node.type] || TYPE_CONFIG.note;
-  const nodeColor = node.color || cfg.accent;
+  const [expanded, setExpanded] = useState(depth < 1)
+  const hasChildren = node.children && node.children.length > 0
+  const cfg = TYPE_CONFIG[node.type] || TYPE_CONFIG.note
+  const nodeColor = node.color || cfg.accent
 
-  // If searching, only show matching nodes
   if (searchTerm && matchSet && !matchSet.has(path)) {
-    return null;
+    return null
   }
 
-  // Auto-expand when search is active and this node is in the match set
-  const isExpanded = searchTerm && matchSet ? true : expanded;
+  const isExpanded = searchTerm && matchSet ? true : expanded
 
   return (
-    <div style={{ marginLeft: depth > 0 ? (depth > 2 ? 16 : 20) : 0 }}>
+    <div style={{ marginLeft: depth > 0 ? (depth > 2 ? 12 : 16) : 0 }}>
       <div
+        role={hasChildren ? 'button' : undefined}
+        tabIndex={hasChildren ? 0 : undefined}
         onClick={() => hasChildren && setExpanded(!expanded)}
-        style={{
-          display: 'flex', alignItems: 'flex-start', gap: 10,
-          padding: depth === 0 ? '14px 16px' : '8px 12px',
-          marginBottom: 4,
-          borderRadius: 12,
-          background: isExpanded && hasChildren
-            ? `linear-gradient(135deg, ${nodeColor}12, ${nodeColor}04)`
-            : 'rgba(255,255,255,0.015)',
-          border: `1px solid ${isExpanded && hasChildren ? nodeColor + '25' : 'rgba(255,255,255,0.04)'}`,
-          cursor: hasChildren ? 'pointer' : 'default',
-          transition: 'all 0.2s',
-          position: 'relative',
-        }}
-        onMouseEnter={e => {
-          if (hasChildren) {
-            e.currentTarget.style.background = `linear-gradient(135deg, ${nodeColor}15, ${nodeColor}06)`;
-            e.currentTarget.style.borderColor = nodeColor + '30';
+        onKeyDown={(e) => {
+          if (hasChildren && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault()
+            setExpanded(!expanded)
           }
         }}
-        onMouseLeave={e => {
-          e.currentTarget.style.background = isExpanded && hasChildren
-            ? `linear-gradient(135deg, ${nodeColor}12, ${nodeColor}04)`
-            : 'rgba(255,255,255,0.015)';
-          e.currentTarget.style.borderColor = isExpanded && hasChildren ? nodeColor + '25' : 'rgba(255,255,255,0.04)';
-        }}
+        className={`relative mb-1.5 flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
+          isExpanded && hasChildren
+            ? 'border-foreground/20 bg-surface'
+            : 'border-border bg-surface/60 hover:border-foreground/20 hover:bg-surface'
+        } ${hasChildren ? 'cursor-pointer' : 'cursor-default'}`}
       >
-        {/* Connector line for depth > 0 */}
-        {depth > 0 && (
-          <div style={{
-            position: 'absolute', left: -12, top: '50%', width: 10, height: 1,
-            background: `${nodeColor}30`,
-          }} />
-        )}
-
-        {/* Expand/collapse chevron */}
         {hasChildren ? (
           <span
+            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded text-[10px] transition-transform"
             style={{
-              fontSize: 10, color: nodeColor, flexShrink: 0,
-              width: 16, height: 16, borderRadius: 4,
-              background: nodeColor + '15', display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              marginTop: 2,
+              color: nodeColor,
+              backgroundColor: `${nodeColor}18`,
               transform: `rotate(${isExpanded ? 90 : 0}deg)`,
-              transition: 'transform 0.15s ease',
             }}
-          >▶</span>
+          >
+            ▸
+          </span>
         ) : (
-          <span style={{
-            width: 16, height: 16, borderRadius: 4, flexShrink: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 8, color: nodeColor + '60', marginTop: 2,
-          }}>●</span>
+          <span
+            className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-[8px]"
+            style={{ color: nodeColor }}
+          >
+            ●
+          </span>
         )}
 
-        {/* Icon */}
-        <span style={{ fontSize: depth === 0 ? 20 : 14, flexShrink: 0, marginTop: 1 }}>
-          {node.icon || '📌'}
-        </span>
-
-        {/* Content */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{
-              fontFamily: depth < 2 ? 'Rajdhani, sans-serif' : 'Inter, sans-serif',
-              fontWeight: depth < 2 ? 800 : 600,
-              fontSize: depth === 0 ? 16 : depth === 1 ? 13 : 11.5,
-              color: depth < 2 ? nodeColor : 'var(--text-primary)',
-              lineHeight: 1.3,
-            }}>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`leading-snug text-foreground ${
+                depth === 0 ? 'text-body font-medium' : depth === 1 ? 'text-body-sm font-medium' : 'text-caption font-medium'
+              }`}
+            >
               {node.label}
             </span>
-
-            {/* Type badge */}
-            <span style={{
-              fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 8,
-              padding: '1px 6px', borderRadius: 4,
-              background: cfg.bg, border: `1px solid ${cfg.border}`,
-              color: cfg.accent, textTransform: 'uppercase', letterSpacing: '0.04em',
-              flexShrink: 0,
-            }}>{cfg.badge}</span>
+            <span
+              className="shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em]"
+              style={{
+                borderColor: `${cfg.accent}40`,
+                color: cfg.accent,
+                backgroundColor: `${cfg.accent}14`,
+              }}
+            >
+              {cfg.badge}
+            </span>
           </div>
 
-          {/* Meta info row */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 3 }}>
-            {node.duration && (
-              <span style={{
-                fontFamily: 'Inter, sans-serif', fontSize: 9, color: '#8899aa',
-                display: 'flex', alignItems: 'center', gap: 3,
-              }}>🕐 {node.duration}</span>
-            )}
-            {node.exam && (
-              <span style={{
-                fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 9,
-                padding: '1px 6px', borderRadius: 4,
-                background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.15)',
-                color: '#a78bfa',
-              }}>📝 {node.exam}</span>
-            )}
-          </div>
-
-          {/* Colleges */}
-          {node.colleges && node.colleges.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-              {node.colleges.slice(0, 5).map((c, i) => (
-                <span key={i} style={{
-                  fontFamily: 'Inter, sans-serif', fontSize: 8, fontWeight: 600,
-                  padding: '1px 6px', borderRadius: 4,
-                  background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.12)',
-                  color: '#60a5fa',
-                }}>🏫 {c}</span>
-              ))}
-              {node.colleges.length > 5 && (
-                <span style={{ fontSize: 8, color: '#556677' }}>+{node.colleges.length - 5} more</span>
-              )}
+          {(node.duration || node.exam) ? (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {node.duration ? (
+                <span className="font-mono text-micro text-muted-foreground">{node.duration}</span>
+              ) : null}
+              {node.exam ? (
+                <span className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-micro text-foreground">
+                  {node.exam}
+                </span>
+              ) : null}
             </div>
-          )}
+          ) : null}
 
-          {/* Note */}
-          {node.note && (
-            <p style={{
-              fontFamily: 'Inter, sans-serif', fontSize: 9, color: '#889aab',
-              margin: '3px 0 0', lineHeight: 1.3, fontStyle: 'italic',
-            }}>💡 {node.note}</p>
-          )}
+          {node.colleges && node.colleges.length > 0 ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {node.colleges.slice(0, 5).map((c, i) => (
+                <span
+                  key={i}
+                  className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                >
+                  {c}
+                </span>
+              ))}
+              {node.colleges.length > 5 ? (
+                <span className="px-1 text-[11px] text-muted-foreground">
+                  +{node.colleges.length - 5} more
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
-          {/* Salary */}
+          {node.note ? (
+            <p className="mt-1 text-caption text-muted-foreground">{node.note}</p>
+          ) : null}
+
           <SalaryBadge salary={node.salary} />
         </div>
 
-        {/* Children count badge */}
-        {hasChildren && (
-          <span style={{
-            fontFamily: 'Rajdhani, sans-serif', fontWeight: 800, fontSize: 9,
-            padding: '2px 6px', borderRadius: 6, flexShrink: 0,
-            background: nodeColor + '15', color: nodeColor,
-            border: `1px solid ${nodeColor}20`,
-          }}>{node.children.length}</span>
-        )}
+        {hasChildren ? (
+          <span className="shrink-0 rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-micro tabular-nums text-muted-foreground">
+            {node.children.length}
+          </span>
+        ) : null}
       </div>
 
-      {/* Children (expand/collapse) */}
-      {isExpanded && hasChildren && (
-        <div style={{
-          borderLeft: `2px solid ${nodeColor}18`,
-          marginLeft: 8,
-          paddingLeft: 4,
-        }}>
+      {isExpanded && hasChildren ? (
+        <div className="ml-2 border-l border-border pl-1.5">
           {node.children.map((child, i) => {
-            const childPath = `${path}-${i}`;
+            const childPath = `${path}-${i}`
             return (
               <TreeNode
-                key={`${childPath}-${child.label?.slice(0,20)}`}
+                key={`${childPath}-${child.label?.slice(0, 20)}`}
                 node={child}
                 depth={depth + 1}
                 searchTerm={searchTerm}
                 path={childPath}
                 matchSet={matchSet}
               />
-            );
+            )
           })}
         </div>
-      )}
+      ) : null}
     </div>
-  );
+  )
 }
 
-// ─── Main Education Pathway Component ────────────────────────────────────────
 export default function EducationPathways() {
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
 
-  // Debounce search to avoid performance issues with 290+ nodes
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchInput), 350);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
+    const timer = setTimeout(() => setSearch(searchInput), 300)
+    return () => clearTimeout(timer)
+  }, [searchInput])
 
-  const treeData = PATHWAYS;
+  const treeData = PATHWAYS
 
-  // Precompute match set once at top level (not per-node)
   const matchSet = useMemo(() => {
-    if (!search) return null;
-    return buildMatchSet(treeData, search);
-  }, [treeData, search]);
+    if (!search) return null
+    return buildMatchSet(treeData, search)
+  }, [treeData, search])
 
   const totalPaths = useMemo(() => {
-    let count = 0;
+    let count = 0
     const countNodes = (nodes) => {
-      nodes.forEach(n => {
-        count++;
-        if (n.children) countNodes(n.children);
-      });
-    };
-    countNodes(treeData);
-    return count;
-  }, [treeData]);
+      nodes.forEach((n) => {
+        count++
+        if (n.children) countNodes(n.children)
+      })
+    }
+    countNodes(treeData)
+    return count
+  }, [treeData])
 
-  // No results for search
-  const noResults = search && matchSet && matchSet.size === 0;
+  const noResults = search && matchSet && matchSet.size === 0
 
   return (
-    <div style={{ marginTop: 40, marginBottom: 40 }}>
-      {/* Section Header */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        marginBottom: 6, flexWrap: 'wrap', gap: 10,
-      }}>
+    <section className="my-10">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 style={{
-            fontFamily: 'Rajdhani, sans-serif', fontWeight: 800, fontSize: 22,
-            color: 'var(--text-primary)', margin: 0,
-            display: 'flex', alignItems: 'center', gap: 8,
-          }}>
-            🗺️ Education Pathway Explorer
+          <h2 className="font-display text-[clamp(1.25rem,1.05rem+0.9vw,1.625rem)] leading-[1.1] tracking-[-0.02em] text-foreground">
+            Education Pathway Explorer
           </h2>
-          <p style={{
-            fontFamily: 'Inter, sans-serif', fontSize: 11, color: '#778899',
-            margin: '4px 0 0',
-          }}>
+          <p className="mt-1 text-body-sm text-muted-foreground">
             Complete career & education roadmap for Indian students · {totalPaths}+ paths covered
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <span style={{
-            fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 10,
-            padding: '3px 10px', borderRadius: 8,
-            background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.15)',
-            color: '#22c55e',
-          }}>10th → PhD → Career</span>
+        <span className="rounded-full border border-border bg-surface px-3 py-1 font-mono text-micro text-muted-foreground">
+          10th → PhD → Career
+        </span>
+      </div>
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <input
+          type="text"
+          placeholder="Search any career, exam, college, stream…"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          className="h-10 w-full rounded-xl border border-border bg-surface px-3.5 text-body-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none sm:max-w-xs"
+        />
+
+        <div className="flex flex-wrap gap-1.5">
+          {['MBBS', 'B.Tech', 'CA', 'UPSC', 'MBA', 'ITI', 'Law'].map((chip) => {
+            const active = searchInput === chip
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setSearchInput(active ? '' : chip)}
+                className={`rounded-full border px-3 py-1 text-caption font-medium transition-colors ${
+                  active
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border bg-surface text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                }`}
+              >
+                {chip}
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Search & Controls */}
-      <div style={{
-        display: 'flex', gap: 8, marginBottom: 16,
-        flexWrap: 'wrap', alignItems: 'center',
-      }}>
-        <div style={{
-          flex: 1, minWidth: 200, position: 'relative',
-        }}>
-          <span style={{
-            position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-            fontSize: 13, color: '#556677',
-          }}>🔍</span>
-          <input
-            type="text"
-            placeholder="Search any career, exam, college, stream…"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            style={{
-              width: '100%', padding: '10px 14px 10px 34px',
-              borderRadius: 10, fontSize: 12,
-              fontFamily: 'Inter, sans-serif', fontWeight: 500,
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(34,197,94,0.15)',
-              color: 'var(--text-primary)', outline: 'none',
-              transition: 'border-color 0.2s',
-            }}
-            onFocus={e => e.target.style.borderColor = 'rgba(34,197,94,0.4)'}
-            onBlur={e => e.target.style.borderColor = 'rgba(34,197,94,0.15)'}
-          />
-        </div>
-
-        {/* Quick filter chips */}
-        {['MBBS', 'B.Tech', 'CA', 'UPSC', 'MBA', 'ITI', 'Law'].map(chip => (
-          <motion.button
-            key={chip}
-            whileTap={{ scale: 0.93 }}
-            onClick={() => setSearchInput(searchInput === chip ? '' : chip)}
-            style={{
-              fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 11,
-              padding: '6px 14px', borderRadius: 8, cursor: 'pointer',
-              border: `1px solid ${searchInput === chip ? '#22c55e50' : 'rgba(255,255,255,0.08)'}`,
-              background: searchInput === chip ? '#22c55e20' : 'rgba(255,255,255,0.02)',
-              color: searchInput === chip ? '#22c55e' : '#778899',
-              transition: 'all 0.15s',
-            }}
-          >{chip}</motion.button>
-        ))}
-      </div>
-
-
-      {/* Tree */}
-      <div style={{
-        background: 'rgba(255,255,255,0.01)',
-        border: '1px solid rgba(255,255,255,0.04)',
-        borderRadius: 16,
-        padding: '12px 8px',
-        maxHeight: 700,
-        overflowY: 'auto',
-        scrollbarWidth: 'thin',
-        scrollbarColor: 'rgba(34,197,94,0.3) transparent',
-      }}>
+      <div className="max-h-[700px] overflow-y-auto rounded-2xl border border-border bg-stage/60 p-3 sm:p-4">
         {noResults ? (
-          <div style={{
-            textAlign: 'center', padding: '40px 20px',
-          }}>
-            <div style={{ fontSize: 36, marginBottom: 8 }}>🔍</div>
-            <div style={{ fontFamily: 'Rajdhani, sans-serif', fontWeight: 700, fontSize: 14, color: '#667788' }}>
-              No paths found for "{search}"
-            </div>
-            <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, color: '#556677', marginTop: 4 }}>
-              Try different keywords like "Engineering", "Doctor", "Commerce", "Teaching"
-            </div>
+          <div className="py-12 text-center">
+            <p className="text-body font-medium text-foreground">
+              No paths found for &ldquo;{search}&rdquo;
+            </p>
+            <p className="mt-1 text-body-sm text-muted-foreground">
+              Try keywords like &ldquo;Engineering&rdquo;, &ldquo;Doctor&rdquo;, &ldquo;Commerce&rdquo;, or &ldquo;Teaching&rdquo;.
+            </p>
           </div>
         ) : (
           treeData.map((root, i) => (
@@ -448,13 +328,9 @@ export default function EducationPathways() {
         )}
       </div>
 
-      {/* Footer tip */}
-      <p style={{
-        fontFamily: 'Inter, sans-serif', fontSize: 9, color: '#556677',
-        marginTop: 10, textAlign: 'center',
-      }}>
-        💡 Click any node to expand · Search for streams, exams, careers, or colleges · Salary ranges are approximate (2024–2026)
+      <p className="mt-2.5 text-center font-mono text-micro text-muted-foreground">
+        Select any node to expand · Salary ranges are approximate across Indian metros
       </p>
-    </div>
-  );
+    </section>
+  )
 }

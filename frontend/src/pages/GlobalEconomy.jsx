@@ -1,59 +1,73 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
-import { fetchMarkets, fetchLiveMarkets, fetchNews } from '../lib/api';
-import useStore from '../store/useStore';
-import NewsCard from '../components/ui/NewsCard';
+import NumberFlow from '@number-flow/react'
+import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 import {
-  AreaChart, Area, LineChart, Line, BarChart, Bar,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine
-} from 'recharts';
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { GlassTabs } from '../components/liquid-glass/glass-tabs'
+import { Badge } from '../components/ui/badge'
+import NewsCard from '../components/ui/NewsCard'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui/table'
+import { fetchLiveMarkets, fetchMarketHistory, fetchMarkets, fetchNews } from '../lib/api'
+import useStore from '../store/useStore'
 
-// --- MOCK DATA --- //
-function useIsMobile(bp = 768) {
-  const [is, setIs] = useState(window.innerWidth < bp);
-  useEffect(() => {
-    const h = () => setIs(window.innerWidth < bp);
-    window.addEventListener('resize', h);
-    return () => window.removeEventListener('resize', h);
-  }, [bp]);
-  return is;
-}
 const generateTrend = (base, points, volatility = 0.02) => {
-  let val = base;
+  let val = base
   return Array.from({ length: points }, (_, i) => {
-    val = val * (1 + (Math.random() - 0.5) * volatility);
-    return { time: `T-${points - i}`, value: val };
-  });
-};
+    val = val * (1 + (Math.random() - 0.5) * volatility)
+    return { time: `T-${points - i}`, value: val }
+  })
+}
 
-const COUNTRIES = ['All', 'USA', 'India', 'UK', 'Japan', 'China'];
+const COUNTRIES = ['All', 'USA', 'India', 'UK', 'Japan', 'China']
 
-// Generate last 9 months dynamically ending at current month
-const _generateMonthLabels = () => {
-  const now = new Date();
-  const labels = [];
+const generateMonthLabels = () => {
+  const now = new Date()
+  const labels = []
   for (let i = 8; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    labels.push(d.toLocaleString('en-US', { month: 'short', year: 'numeric' }));
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    labels.push(d.toLocaleString('en-US', { month: 'short', year: 'numeric' }))
   }
-  return labels;
-};
-let _s = 78000, _sp = 5800, _ft = 8200, _nk = 40500;
-const _M = _generateMonthLabels();
+  return labels
+}
+
+let _s = 78000
+let _sp = 5800
+let _ft = 8200
+let _nk = 40500
+const MONTHS = generateMonthLabels()
 const TREND_DATA = Array.from({ length: 150 }, (_, i) => {
-  _s += (Math.random() - 0.48) * 1200;
-  _sp += (Math.random() - 0.48) * 80;
-  _ft += (Math.random() - 0.48) * 120;
-  _nk += (Math.random() - 0.48) * 600;
+  _s += (Math.random() - 0.48) * 1200
+  _sp += (Math.random() - 0.48) * 80
+  _ft += (Math.random() - 0.48) * 120
+  _nk += (Math.random() - 0.48) * 600
   return {
-    time: _M[Math.floor((i / 150) * _M.length)] || _M[_M.length - 1],
+    time: MONTHS[Math.floor((i / 150) * MONTHS.length)] || MONTHS[MONTHS.length - 1],
     Sensex: _s,
     'S&P 500': _sp,
     FTSE: _ft,
     Nikkei: _nk,
-  };
-});
+  }
+})
 
 const SECTOR_DATA = [
   { name: 'Tech', value: 3.2 },
@@ -61,469 +75,692 @@ const SECTOR_DATA = [
   { name: 'Pharma', value: 1.8 },
   { name: 'Banking', value: -0.4 },
   { name: 'Auto', value: 2.1 },
-];
+]
 
 const INITIAL_INDEXES = [
-  { id: 'S&P 500', country: 'USA', val: 5845.20, pct: +0.52, history: generateTrend(5800, 20) },
-  { id: 'Nasdaq', country: 'USA', val: 18420.75, pct: +0.95, history: generateTrend(18200, 20) },
-  { id: 'Sensex', country: 'India', val: 78534.60, pct: +0.38, history: generateTrend(78000, 20) },
-  { id: 'Nifty', country: 'India', val: 23685.40, pct: +0.42, history: generateTrend(23500, 20) },
-  { id: 'FTSE 100', country: 'UK', val: 8245.80, pct: -0.18, history: generateTrend(8200, 20) },
-  { id: 'Nikkei 225', country: 'Japan', val: 41250.30, pct: +1.15, history: generateTrend(40500, 20) },
-  { id: 'Shanghai', country: 'China', val: 3185.40, pct: +0.22, history: generateTrend(3150, 20) },
-];
+  { id: 'S&P 500', country: 'USA', val: 5845.2, pct: 0.52, history: generateTrend(5800, 20) },
+  { id: 'Nasdaq', country: 'USA', val: 18420.75, pct: 0.95, history: generateTrend(18200, 20) },
+  { id: 'Sensex', country: 'India', val: 78534.6, pct: 0.38, history: generateTrend(78000, 20) },
+  { id: 'Nifty 50', country: 'India', val: 23685.4, pct: 0.42, history: generateTrend(23500, 20) },
+  { id: 'FTSE 100', country: 'UK', val: 8245.8, pct: -0.18, history: generateTrend(8200, 20) },
+  { id: 'Nikkei 225', country: 'Japan', val: 41250.3, pct: 1.15, history: generateTrend(40500, 20) },
+  { id: 'Shanghai', country: 'China', val: 3185.4, pct: 0.22, history: generateTrend(3150, 20) },
+]
 
 const COMMODITIES = [
-  { id: 'Gold (XAU)', val: 2385.60, pct: +0.55, unit: 'USD/oz', history: generateTrend(2380, 20) },
-  { id: 'Brent Crude', val: 88.40, pct: +0.85, unit: 'USD/bbl', history: generateTrend(87, 20) },
-  { id: 'Nat Gas', val: 2.15, pct: -1.80, unit: 'USD/MMBtu', history: generateTrend(2.2, 20) },
-];
+  { id: 'Gold (XAU)', val: 2385.6, pct: 0.55, unit: 'USD/oz', history: generateTrend(2380, 20) },
+  { id: 'Brent Crude', val: 88.4, pct: 0.85, unit: 'USD/bbl', history: generateTrend(87, 20) },
+  { id: 'Nat Gas', val: 2.15, pct: -1.8, unit: 'USD/MMBtu', history: generateTrend(2.2, 20) },
+]
 
 const CURRENCIES = [
-  { id: 'INR', flag: '🇮🇳', name: 'Indian Rupee',      val: 86.75,   pct: -0.08 },
-  { id: 'EUR', flag: '🇪🇺', name: 'Euro',               val: 0.8815,  pct: +0.12 },
-  { id: 'GBP', flag: '🇬🇧', name: 'British Pound',      val: 0.7620,  pct: +0.18 },
-  { id: 'JPY', flag: '🇯🇵', name: 'Japanese Yen',       val: 155.30,  pct: -0.25 },
-  { id: 'CNY', flag: '🇨🇳', name: 'Chinese Yuan',       val: 7.2950,  pct: -0.03 },
-  { id: 'CHF', flag: '🇨🇭', name: 'Swiss Franc',        val: 0.8640,  pct: +0.15 },
-  { id: 'CAD', flag: '🇨🇦', name: 'Canadian Dollar',    val: 1.3890,  pct: -0.06 },
-  { id: 'AUD', flag: '🇦🇺', name: 'Australian Dollar',  val: 1.5680,  pct: +0.11 },
-  { id: 'SGD', flag: '🇸🇬', name: 'Singapore Dollar',   val: 1.3250,  pct: +0.05 },
-  { id: 'AED', flag: '🇦🇪', name: 'UAE Dirham',         val: 3.6725,  pct: 0.00  },
-  { id: 'SAR', flag: '🇸🇦', name: 'Saudi Riyal',        val: 3.7502,  pct: 0.00  },
-  { id: 'BRL', flag: '🇧🇷', name: 'Brazilian Real',     val: 5.1240,  pct: -0.42 },
-  { id: 'KRW', flag: '🇰🇷', name: 'South Korean Won',   val: 1385.2,  pct: -0.18 },
-  { id: 'MXN', flag: '🇲🇽', name: 'Mexican Peso',       val: 17.520,  pct: +0.28 },
-];
+  { id: 'INR', flag: '🇮🇳', name: 'Indian Rupee', val: 86.75, pct: -0.08 },
+  { id: 'EUR', flag: '🇪🇺', name: 'Euro', val: 0.8815, pct: 0.12 },
+  { id: 'GBP', flag: '🇬🇧', name: 'British Pound', val: 0.762, pct: 0.18 },
+  { id: 'JPY', flag: '🇯🇵', name: 'Japanese Yen', val: 155.3, pct: -0.25 },
+  { id: 'CNY', flag: '🇨🇳', name: 'Chinese Yuan', val: 7.295, pct: -0.03 },
+  { id: 'CHF', flag: '🇨🇭', name: 'Swiss Franc', val: 0.864, pct: 0.15 },
+  { id: 'CAD', flag: '🇨🇦', name: 'Canadian Dollar', val: 1.389, pct: -0.06 },
+  { id: 'AUD', flag: '🇦🇺', name: 'Australian Dollar', val: 1.568, pct: 0.11 },
+  { id: 'SGD', flag: '🇸🇬', name: 'Singapore Dollar', val: 1.325, pct: 0.05 },
+  { id: 'AED', flag: '🇦🇪', name: 'UAE Dirham', val: 3.6725, pct: 0.0 },
+  { id: 'SAR', flag: '🇸🇦', name: 'Saudi Riyal', val: 3.7502, pct: 0.0 },
+  { id: 'BRL', flag: '🇧🇷', name: 'Brazilian Real', val: 5.124, pct: -0.42 },
+  { id: 'KRW', flag: '🇰🇷', name: 'South Korean Won', val: 1385.2, pct: -0.18 },
+  { id: 'MXN', flag: '🇲🇽', name: 'Mexican Peso', val: 17.52, pct: 0.28 },
+]
 
 const ECONOMIC_INDICATORS = [
-  { country: 'USA', gdp: '2.1%', inf: '2.6%', rate: '4.75%', unemp: '4.1%' },
   { country: 'India', gdp: '6.8%', inf: '4.5%', rate: '6.25%', unemp: '6.8%' },
+  { country: 'USA', gdp: '2.1%', inf: '2.6%', rate: '4.75%', unemp: '4.1%' },
   { country: 'UK', gdp: '1.2%', inf: '2.8%', rate: '4.50%', unemp: '4.2%' },
   { country: 'Japan', gdp: '1.5%', inf: '2.8%', rate: '0.25%', unemp: '2.5%' },
   { country: 'China', gdp: '4.8%', inf: '0.4%', rate: '3.10%', unemp: '5.1%' },
-];
+]
 
-// --- COMPONENTS --- //
-const Sparkline = ({ data, color, height = 30 }) => (
-  <ResponsiveContainer width="100%" height={height}>
-    <AreaChart data={data}>
-      <defs>
-        <linearGradient id={`spark-${color}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.4} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <Area type="monotone" dataKey="value" stroke={color} strokeWidth={1.5} fill={`url(#spark-${color})`} dot={false} isAnimationActive={false} />
-    </AreaChart>
-  </ResponsiveContainer>
-);
-
-const NeonCard = ({ children, style = {} }) => (
-  <motion.div
-    whileHover={{ y: -3, boxShadow: '0 8px 30px rgba(0,0,0,0.15)', borderColor: 'var(--glass-border)' }}
-    style={{
-      background: 'var(--bg-card)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      border: '1px solid var(--glass-border)',
-      borderRadius: '16px',
-      overflow: 'hidden',
-      transition: 'border-color 0.3s ease',
-      boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
-      ...style
-    }}
-  >
-    {children}
-  </motion.div>
-);
+function Sparkline({ idKey, data, color, height = 28 }) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart data={data}>
+        <defs>
+          <linearGradient id={`spark-${idKey}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <Area
+          type="monotone"
+          dataKey="value"
+          stroke={color}
+          strokeWidth={1.5}
+          fill={`url(#spark-${idKey})`}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  )
+}
 
 export default function GlobalEconomy() {
-  const [filter, setFilter] = useState('All');
-  const [indexes, setIndexes] = useState(INITIAL_INDEXES);
-  const [commodities, setCommodities] = useState(COMMODITIES);
-  const [currencies, setCurrencies] = useState(CURRENCIES);
-  const [activeNav, setActiveNav] = useState(0);
-  const isMobile = useIsMobile();
-  const { theme } = useStore();
-  const isDark = theme === 'dark';
-  const [liveIdx, setLiveIdx] = useState([]);
-  const [prevIdx, setPrevIdx] = useState([]);
+  const [filter, setFilter] = useState('All')
+  const [historyRange, setHistoryRange] = useState('3mo')
+  const [spotlightKey, setSpotlightKey] = useState('Sensex')
+  const { theme } = useStore()
+  const isDark = theme === 'dark'
 
-  const { data: mkt } = useQuery({ queryKey: ['markets'], queryFn: fetchMarkets, staleTime: 15 * 60 * 1000 });
-  const { data: news, isLoading: newsLoading } = useQuery({ queryKey: ['news', 'economy'], queryFn: () => fetchNews('economy'), refetchInterval: 10 * 60 * 1000 });
+  const { data: mkt } = useQuery({
+    queryKey: ['markets'],
+    queryFn: fetchMarkets,
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 60 * 1000,
+  })
+  const { data: liveData } = useQuery({
+    queryKey: ['markets-live'],
+    queryFn: fetchLiveMarkets,
+    refetchInterval: 30 * 1000,
+  })
+  const { data: historyData } = useQuery({
+    queryKey: ['markets-history', historyRange],
+    queryFn: () => fetchMarketHistory(historyRange),
+    staleTime: 15 * 60 * 1000,
+  })
+  const { data: news, isLoading: newsLoading } = useQuery({
+    queryKey: ['news', 'economy'],
+    queryFn: () => fetchNews('economy'),
+    refetchInterval: 10 * 60 * 1000,
+  })
 
-  useEffect(() => {
-    if (!mkt?.indices) return;
-    setLiveIdx(mkt.indices);
-    const iv = setInterval(async () => {
-      try {
-        const { indices } = await fetchLiveMarkets();
-        setLiveIdx(prev => { setPrevIdx(prev); return indices; });
-      } catch {}
-    }, 3000);
-    return () => clearInterval(iv);
-  }, [mkt?.indices]);
+  const liveIndices = useMemo(
+    () => (liveData?.indices?.length ? liveData.indices : mkt?.indices || []),
+    [liveData, mkt]
+  )
 
-  const liveIndices = liveIdx.length ? liveIdx : mkt?.indices || [];
-
-  // Simulate live data ticks
-  useEffect(() => {
-    const int = setInterval(() => {
-      setIndexes(prev => prev.map(idx => {
-        const change = (Math.random() - 0.48) * 0.002; // Slight upward bias
-        const newVal = idx.val * (1 + change);
-        const newHist = [...idx.history.slice(1), { time: 'Now', value: newVal }];
-        return { ...idx, val: newVal, history: newHist, pct: idx.pct + change * 100 };
-      }));
-      setCommodities(prev => prev.map(c => {
-        const change = (Math.random() - 0.5) * 0.003;
-        const newVal = c.val * (1 + change);
-        const newHist = [...c.history.slice(1), { time: 'Now', value: newVal }];
-        return { ...c, val: newVal, history: newHist, pct: c.pct + change * 100 };
-      }));
-      setCurrencies(prev => prev.map(c => {
-        const change = (Math.random() - 0.5) * 0.0008;
-        const newVal = c.val * (1 + change);
-        return { ...c, val: newVal, pct: +(c.pct + change * 100).toFixed(3) };
-      }));
-    }, 2500);
-    return () => clearInterval(int);
-  }, []);
-
-  // Track scrolling for active nav state
-  useEffect(() => {
-    const handleScroll = (e) => {
-      const sections = ['sec-overview', 'sec-charts', 'sec-macro', 'sec-news'];
-      let current = 0;
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sections[i]);
-        if (el && el.getBoundingClientRect().top <= 300) {
-          current = i;
-          break;
-        }
+  const indexes = useMemo(() => {
+    const src = liveIndices.length ? liveIndices : INITIAL_INDEXES
+    return src.map((raw) => {
+      const label = raw.label || raw.id
+      const normalizedHistory = Array.isArray(raw.history)
+        ? raw.history.map((pt, i) =>
+            typeof pt === 'number' ? { time: `D${i + 1}`, value: pt } : pt
+          )
+        : [{ time: 'Now', value: Number(raw.price ?? raw.val ?? 0) }]
+      return {
+        id: label,
+        country: raw.country || 'Global',
+        val: Number(raw.price ?? raw.val ?? 0),
+        pct: Number(raw.pct ?? 0),
+        history: normalizedHistory,
       }
-      setActiveNav(current);
-    };
-    const mainEl = document.getElementById('main-scroll-area');
-    if (mainEl) mainEl.addEventListener('scroll', handleScroll);
-    return () => { if (mainEl) mainEl.removeEventListener('scroll', handleScroll); };
-  }, []);
+    })
+  }, [liveIndices])
 
-  const topCards = [
-    { label: 'Global Market', val: 12450.8, pct: +0.85, pref: 'GMI', color: '#0ea5e9' },
-    { label: 'Gold / USD', val: commodities[0].val, pct: commodities[0].pct, color: '#f59e0b' },
-    { label: 'Brent Crude', val: commodities[1].val, pct: commodities[1].pct, color: '#ec4899' },
-    { label: 'USD Index', val: 104.25, pct: -0.12, color: '#10b981' },
-    { label: 'Avg Inflation', val: '4.2%', pct: null, color: '#8b5cf6' },
-  ];
+  const commodities = useMemo(() => {
+    if (mkt?.commodities?.length) return mkt.commodities
+    return COMMODITIES
+  }, [mkt])
 
-  const displayedIndexes = filter === 'All' ? indexes : indexes.filter(i => i.country === filter);
+  const currencies = useMemo(() => {
+    const pairs = mkt?.forex?.pairs
+    if (pairs?.length) {
+      const flags = { 'USD/INR': '🇺🇸', 'EUR/INR': '🇪🇺', 'GBP/INR': '🇬🇧', 'AED/INR': '🇦🇪', 'SGD/INR': '🇸🇬', 'JPY/INR': '🇯🇵' }
+      return pairs.map((p) => ({
+        id: p.id,
+        flag: flags[p.id] || '💱',
+        name: p.base || p.name,
+        val: p.val,
+        pct: 0,
+      }))
+    }
+    return CURRENCIES
+  }, [mkt])
+
+  const chartTimeline = useMemo(() => {
+    if (historyData?.timeline?.length) return historyData.timeline
+    return TREND_DATA
+  }, [historyData])
+
+  const sectorData = useMemo(() => {
+    if (mkt?.heatmap?.length) {
+      return mkt.heatmap.map((h) => ({ name: h.sector, value: h.pct }))
+    }
+    return SECTOR_DATA
+  }, [mkt])
+
+  const spotlightOptions = useMemo(() => {
+    const sensex = indexes.find((i) => /sensex/i.test(i.id)) || INITIAL_INDEXES[2]
+    const nifty = indexes.find((i) => /nifty 50/i.test(i.id)) || INITIAL_INDEXES[3]
+    const inr = currencies[0] || CURRENCIES[0]
+    const gold = commodities[0] || COMMODITIES[0]
+    return {
+      Sensex: { label: 'BSE Sensex', val: sensex.val, pct: sensex.pct, unit: 'INR points', digits: 1 },
+      Nifty: { label: 'NSE Nifty 50', val: nifty.val, pct: nifty.pct, unit: 'INR points', digits: 1 },
+      USDINR: { label: 'USD / INR', val: inr.val, pct: inr.pct, unit: '₹ per US Dollar', digits: 2 },
+      Gold: { label: 'Gold (XAU)', val: gold.val, pct: gold.pct, unit: 'USD / oz', digits: 2 },
+    }
+  }, [indexes, currencies, commodities])
+
+  const activeSpot = spotlightOptions[spotlightKey] || spotlightOptions.Sensex
+
+  const topCards = useMemo(() => {
+    if (mkt?.macroBenchmarks?.length) {
+      return mkt.macroBenchmarks.map((m) => ({
+        label: m.label,
+        val: m.value,
+        pct: null,
+        note: m.note,
+      }))
+    }
+    return [
+      { label: 'Global Market', val: 12450.8, pct: 0.85 },
+      { label: 'Gold / USD', val: commodities[0].val, pct: commodities[0].pct },
+      { label: 'Brent Crude', val: commodities[1]?.val ?? 74.5, pct: commodities[1]?.pct ?? 0 },
+      { label: 'India GDP YoY', val: '6.8%', pct: null },
+    ]
+  }, [mkt, commodities])
+
+  const displayedIndexes = filter === 'All' ? indexes : indexes.filter((i) => i.country === filter)
+  const articles = news?.articles || []
+  const half = Math.ceil(articles.length / 2)
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'var(--bg-dark)',
-      color: 'var(--text-primary)',
-      fontFamily: '"Inter", "Rajdhani", sans-serif',
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-
-
-      {/* ─ Market Strip (horizontal ticker) ─ */}
-      {liveIndices.length > 0 && (
-        <div style={{
-          overflow: 'hidden', height: 38, display: 'flex', alignItems: 'center',
-          background: 'var(--bg-card)', borderBottom: '1px solid rgba(255,102,0,0.1)',
-          flexShrink: 0,
-        }}>
-          <div style={{
-            flexShrink: 0, padding: '0 14px', height: '100%',
-            display: 'flex', alignItems: 'center',
-            background: 'rgba(255,102,0,0.08)',
-            borderRight: '1px solid rgba(255,102,0,0.15)',
-            fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10,
-            color: '#FF6600', letterSpacing: '0.12em', whiteSpace: 'nowrap',
-          }}>📈 LIVE</div>
-          <div style={{ flex: 1, overflow: 'hidden', position: 'relative', height: '100%' }}>
-            <motion.div
-              style={{ display: 'flex', alignItems: 'center', height: '100%', gap: 0, whiteSpace: 'nowrap' }}
-              animate={{ x: ['0%', '-50%'] }}
-              transition={{ duration: 40, repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
-            >
+    <div className="min-w-0">
+      {liveIndices.length > 0 ? (
+        <div className="flex h-10 items-center overflow-hidden border-b border-rail bg-surface/65">
+          <div className="flex h-full shrink-0 items-center gap-2 border-r border-rail px-4 font-mono text-micro uppercase tracking-[0.08em] text-foreground">
+            <span className="size-1.5 rounded-full bg-green-500" />
+            Live Markets
+          </div>
+          <div className="relative flex-1 overflow-hidden">
+            <div className="bm-marquee-track">
               {[...liveIndices, ...liveIndices].map((idx, i) => {
-                const up = idx.pct >= 0;
+                const up = idx.pct >= 0
                 return (
-                  <span key={i} style={{ flexShrink: 0, paddingRight: 36, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 11, color: '#FF9933' }}>{idx.label}</span>
-                    <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 12, color: 'var(--text-primary)' }}>
-                      {typeof idx.price === 'number' ? idx.price.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : idx.price}
+                  <span
+                    key={i}
+                    className="inline-flex shrink-0 items-center gap-2 pr-8 font-mono text-caption whitespace-nowrap"
+                  >
+                    <span className="text-muted-foreground">{idx.label}</span>
+                    <span className="font-medium text-foreground tabular-nums">
+                      {typeof idx.price === 'number'
+                        ? idx.price.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+                        : idx.price}
                     </span>
-                    <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 10, color: up ? '#22c55e' : '#ef4444' }}>
-                      {up ? '▲' : '▼'}{Math.abs(idx.pct).toFixed(2)}%
+                    <span
+                      className={`tabular-nums ${
+                        up ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {up ? '+' : ''}
+                      {Number(idx.pct).toFixed(2)}%
                     </span>
-                    <span style={{ color: 'rgba(255,102,0,0.2)', marginLeft: 2 }}>|</span>
                   </span>
-                );
+                )
               })}
-            </motion.div>
+            </div>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {/* ─ Layout Wrapper ─ */}
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        
-
-
-        {/* MAIN CONTENT */}
-        <main id="main-scroll-area" style={{ flex: 1, padding: '24px 32px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 24, scrollBehavior: 'smooth' }}>
-          
-          {/* Top Cards */}
-          <div id="sec-overview" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-            {topCards.map((c, i) => (
-              <NeonCard key={i} style={{ padding: '20px', position: 'relative' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: `linear-gradient(90deg, ${c.color}, transparent)` }} />
-                <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase' }}>{c.label}</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 12 }}>
-                  <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'Rajdhani, sans-serif' }}>
-                    {typeof c.val === 'number' ? (c.val > 1000 ? c.val.toLocaleString(undefined, { maximumFractionDigits: 1 }) : c.val.toFixed(2)) : c.val}
-                  </div>
-                  {c.pct !== null && (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: c.pct >= 0 ? '#10b981' : '#ef4444', display: 'flex', alignItems: 'center' }}>
-                      {c.pct >= 0 ? '+' : ''}{c.pct.toFixed(2)}%
-                    </div>
-                  )}
+      <div className="flex min-w-0 flex-col lg:flex-row">
+        <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+          <div className="rounded-[28px] bg-stage p-5 sm:p-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <div className="mb-2 flex items-center gap-2 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                  <span>{activeSpot.label}</span>
+                  <span>·</span>
+                  <span>{activeSpot.unit}</span>
                 </div>
-              </NeonCard>
+                <div className="font-display text-[clamp(2rem,1.4rem+2vw,3rem)] leading-none tracking-[-0.03em] text-foreground tabular-nums">
+                  <NumberFlow
+                    value={activeSpot.val}
+                    format={{
+                      minimumFractionDigits: activeSpot.digits,
+                      maximumFractionDigits: activeSpot.digits,
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <Badge variant={activeSpot.pct >= 0 ? 'new' : 'removed'} size="sm">
+                    {activeSpot.pct >= 0 ? '+' : ''}
+                    {activeSpot.pct.toFixed(2)}% session
+                  </Badge>
+                  <span className="font-mono text-micro text-muted-foreground">Live telemetry</span>
+                </div>
+              </div>
+
+              <div className="min-w-0 overflow-x-auto pb-1 sm:pb-0">
+                <GlassTabs
+                  size="sm"
+                  aria-label="Spotlight benchmark"
+                  value={spotlightKey}
+                  onValueChange={setSpotlightKey}
+                  options={[
+                    { value: 'Sensex', label: 'Sensex' },
+                    { value: 'Nifty', label: 'Nifty 50' },
+                    { value: 'USDINR', label: 'USD / INR' },
+                    { value: 'Gold', label: 'Gold' },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            {topCards.map((c, i) => (
+              <div key={i} className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+                <div className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                  {c.label}
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
+                  <div className="font-display text-2xl font-medium tracking-tight text-foreground tabular-nums">
+                    {typeof c.val === 'number'
+                      ? c.val > 1000
+                        ? c.val.toLocaleString('en-IN', { maximumFractionDigits: 1 })
+                        : c.val.toFixed(2)
+                      : c.val}
+                  </div>
+                  {c.pct !== null ? (
+                    <span
+                      className={`font-mono text-micro font-medium tabular-nums ${
+                        c.pct >= 0
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {c.pct >= 0 ? '+' : ''}
+                      {c.pct.toFixed(2)}%
+                    </span>
+                  ) : null}
+                </div>
+              </div>
             ))}
           </div>
 
-          {/* Core Chart Section */}
-          <NeonCard id="sec-charts" style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Global Index Trends</h2>
-              <div style={{ display: 'flex', gap: 8 }}>
-                {COUNTRIES.map(ctry => (
-                  <button key={ctry} onClick={() => setFilter(ctry)} style={{
-                    background: filter === ctry ? (isDark ? '#fff' : '#1a1a2e') : 'transparent',
-                    border: filter === ctry ? (isDark ? '1px solid #fff' : '1px solid #1a1a2e') : '1px solid var(--glass-border)',
-                    color: filter === ctry ? (isDark ? '#040509' : '#fff') : 'var(--text-secondary)',
-                    padding: '4px 14px', borderRadius: '30px', cursor: 'pointer', fontSize: 11, fontWeight: 700, transition: 'all 0.2s', fontFamily: 'Inter, sans-serif'
-                  }}>
-                    {ctry === 'All' ? 'G10' : ctry.toUpperCase()}
-                  </button>
-                ))}
+          <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
+                  Global Index Trends
+                </h2>
+                <div className="flex gap-1 rounded-full border border-border bg-stage p-0.5 font-mono text-[10px]">
+                  {['1mo', '3mo', '6mo', '1y'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setHistoryRange(r)}
+                      className={`rounded-full px-2 py-0.5 uppercase transition-colors ${
+                        historyRange === r
+                          ? 'bg-foreground text-background'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="min-w-0 overflow-x-auto pb-1 sm:pb-0">
+                <GlassTabs
+                  size="sm"
+                  aria-label="Market country"
+                  value={filter}
+                  onValueChange={setFilter}
+                  options={COUNTRIES.map((country) => ({ value: country, label: country }))}
+                />
               </div>
             </div>
-            <div style={{ height: 380, background: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(0, 0, 0, 0.03)', borderRadius: 12, padding: '20px 0' }}>
+
+            <div className="h-[320px] rounded-xl bg-stage/60 py-4 sm:h-[360px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={TREND_DATA} margin={{ top: 10, right: 40, left: 10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)'} vertical={false} />
-                  <XAxis dataKey="time" stroke={isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)'} fontSize={10} tickLine={false} axisLine={true} minTickGap={30} />
-                  <YAxis orientation="right" stroke={isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)'} fontSize={10} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={(v) => (v / 1000).toFixed(1) + 'k'} />
-                  <Tooltip
-                    contentStyle={{ background: isDark ? 'rgba(12,13,20,0.95)' : 'rgba(255,255,255,0.95)', border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)', borderRadius: 8, backdropFilter: 'blur(10px)', color: isDark ? '#e2e8f0' : '#1a1a2e' }}
-                    itemStyle={{ fontSize: 13, fontWeight: 600 }}
+                <LineChart data={chartTimeline} margin={{ top: 10, right: 24, left: 6, bottom: 0 }}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.07)'}
+                    vertical={false}
                   />
-                  {(filter === 'All' || filter === 'India') && <Line type="linear" dataKey="Sensex" stroke="#c026d3" strokeWidth={2.5} dot={false} style={{ filter: 'drop-shadow(0px 4px 6px rgba(192, 38, 211, 0.6))' }} activeDot={{ r: 6, fill: '#fff', stroke: '#c026d3' }} />}
-                  {(filter === 'All' || filter === 'USA') && <Line type="linear" dataKey="S&P 500" stroke="#3b82f6" strokeWidth={2.5} dot={false} style={{ filter: 'drop-shadow(0px 4px 6px rgba(59, 130, 246, 0.6))' }} activeDot={{ r: 6, fill: '#fff', stroke: '#3b82f6' }} />}
-                  {(filter === 'All' || filter === 'UK') && <Line type="linear" dataKey="FTSE" stroke="#10b981" strokeWidth={1.5} dot={false} style={{ opacity: 0.6 }} />}
-                  {(filter === 'All' || filter === 'Japan') && <Line type="linear" dataKey="Nikkei" stroke="#f43f5e" strokeWidth={1.5} dot={false} style={{ opacity: 0.6 }} />}
+                  <XAxis
+                    dataKey="time"
+                    stroke={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'}
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine
+                    minTickGap={30}
+                  />
+                  <YAxis
+                    orientation="right"
+                    stroke={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.45)'}
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                    domain={['auto', 'auto']}
+                    tickFormatter={(v) => `${(v / 1000).toFixed(1)}k`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: isDark ? '#121315' : '#ffffff',
+                      border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.12)',
+                      borderRadius: 10,
+                      color: isDark ? '#f4f4f6' : '#0b0c0e',
+                      fontSize: 12,
+                    }}
+                  />
+                  {(filter === 'All' || filter === 'India') && (
+                    <Line
+                      type="linear"
+                      dataKey="Sensex"
+                      stroke="#FF6B1A"
+                      strokeWidth={2}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  )}
+                  {(filter === 'All' || filter === 'USA') && (
+                    <Line
+                      type="linear"
+                      dataKey="S&P 500"
+                      stroke="#3b82f6"
+                      strokeWidth={2}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  )}
+                  {(filter === 'All' || filter === 'UK') && (
+                    <Line
+                      type="linear"
+                      dataKey="FTSE 100"
+                      stroke="#10b981"
+                      strokeWidth={1.5}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  )}
+                  {(filter === 'All' || filter === 'Japan') && (
+                    <Line
+                      type="linear"
+                      dataKey="Nikkei 225"
+                      stroke="#a855f7"
+                      strokeWidth={1.5}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  )}
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          </NeonCard>
+          </div>
 
-          {/* Secondary Charts */}
-          <div id="sec-macro" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 24 }}>
-            <NeonCard style={{ padding: '24px' }}>
-              <h2 style={{ margin: '0 0 20px 0', fontSize: 16, fontWeight: 600 }}>Sector Performance</h2>
-              <div style={{ height: 220 }}>
+          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <h2 className="mb-4 font-display text-lg font-medium tracking-tight text-foreground">
+                NSE Sector Averages (1M)
+              </h2>
+              <div className="h-[220px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={SECTOR_DATA} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'} vertical={false} />
-                    <XAxis dataKey="name" stroke={isDark ? '#94a3b8' : '#64748b'} fontSize={11} axisLine={false} tickLine={false} />
-                    <YAxis stroke={isDark ? '#94a3b8' : '#64748b'} fontSize={11} axisLine={false} tickLine={false} tickFormatter={(val) => `${val}%`} />
-                    <Tooltip cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }} contentStyle={{ background: isDark ? '#0c0d14' : '#fff', border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0', borderRadius: 8, color: isDark ? '#e2e8f0' : '#1a1a2e' }} formatter={(val) => [`${val}%`, 'Performance']} />
-                    <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" />
-                    <Bar dataKey="value" maxBarSize={30}>
-                      {SECTOR_DATA.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.value >= 0 ? '#38bdf8' : '#fb923c'} />
+                  <BarChart data={sectorData} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.07)'}
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="name"
+                      stroke={isDark ? '#94a3b8' : '#64748b'}
+                      fontSize={11}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      stroke={isDark ? '#94a3b8' : '#64748b'}
+                      fontSize={11}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(val) => `${val}%`}
+                    />
+                    <Tooltip
+                      cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)' }}
+                      contentStyle={{
+                        background: isDark ? '#121315' : '#ffffff',
+                        border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.12)',
+                        borderRadius: 10,
+                        color: isDark ? '#f4f4f6' : '#0b0c0e',
+                      }}
+                      formatter={(val) => [`${val}%`, 'Performance']}
+                    />
+                    <ReferenceLine
+                      y={0}
+                      stroke={isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)'}
+                    />
+                    <Bar dataKey="value" maxBarSize={30} radius={[4, 4, 0, 0]}>
+                      {sectorData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.value >= 0 ? '#16a34a' : '#dc2626'}
+                        />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </NeonCard>
-            
-            <NeonCard style={{ padding: '24px' }}>
-              <h2 style={{ margin: '0 0 20px 0', fontSize: 16, fontWeight: 600 }}>Macro Indicators Overview</h2>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ color: '#64748b', borderBottom: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(0,0,0,0.08)' }}>
-                      <th style={{ paddingBottom: 12, fontWeight: 500 }}>Country</th>
-                      <th style={{ paddingBottom: 12, fontWeight: 500 }}>GDP Grw</th>
-                      <th style={{ paddingBottom: 12, fontWeight: 500 }}>Inflation</th>
-                      <th style={{ paddingBottom: 12, fontWeight: 500 }}>Int Rate</th>
-                      <th style={{ paddingBottom: 12, fontWeight: 500 }}>Unemp</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ECONOMIC_INDICATORS.map((ind, i) => (
-                      <tr key={i} style={{ borderBottom: isDark ? '1px solid rgba(255,255,255,0.02)' : '1px solid rgba(0,0,0,0.04)' }}>
-                        <td style={{ padding: '12px 0', fontWeight: 600, color: 'var(--text-primary)' }}>{ind.country}</td>
-                        <td style={{ padding: '12px 0', color: ind.gdp.includes('-') ? '#ef4444' : '#10b981' }}>{ind.gdp}</td>
-                        <td style={{ padding: '12px 0' }}>{ind.inf}</td>
-                        <td style={{ padding: '12px 0', color: '#0ea5e9' }}>{ind.rate}</td>
-                        <td style={{ padding: '12px 0' }}>{ind.unemp}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </NeonCard>
+            </div>
+
+            <div className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <h2 className="mb-4 font-display text-lg font-medium tracking-tight text-foreground">
+                Macro Indicators
+              </h2>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Country</TableHead>
+                    <TableHead>GDP</TableHead>
+                    <TableHead>Inflation</TableHead>
+                    <TableHead>Policy Rate</TableHead>
+                    <TableHead>Unemp</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ECONOMIC_INDICATORS.map((ind) => (
+                    <TableRow key={ind.country}>
+                      <TableCell className="font-medium text-foreground">{ind.country}</TableCell>
+                      <TableCell className="font-mono text-caption tabular-nums text-green-600 dark:text-green-400">
+                        {ind.gdp}
+                      </TableCell>
+                      <TableCell className="font-mono text-caption tabular-nums text-muted-foreground">
+                        {ind.inf}
+                      </TableCell>
+                      <TableCell className="font-mono text-caption tabular-nums text-foreground">
+                        {ind.rate}
+                      </TableCell>
+                      <TableCell className="font-mono text-caption tabular-nums text-muted-foreground">
+                        {ind.unemp}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
 
-          {/* ─ Economy News ─ */}
-          <NeonCard id="sec-news" style={{ padding: '24px' }}>
-            <h2 style={{ margin: '0 0 20px 0', fontSize: 16, fontWeight: 600 }}>📰 Economy News</h2>
-            <div style={{
-              display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16
-            }}>
-              <div style={{
-                borderRadius: '16px', overflow: 'hidden',
-                border: '1px solid var(--glass-border)',
-                background: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.02)',
-              }}>
-                {newsLoading
-                  ? Array(5).fill(0).map((_, i) => (
-                      <div key={i} className="skeleton" style={{ height: 68, margin: 12, borderRadius: 8 }} />
-                    ))
-                  : (news?.articles || []).slice(0, Math.ceil((news?.articles?.length || 0) / 2)).map((a, i) => (
-                      <NewsCard key={a.id || a.link || i} article={a} delay={i * 0.03} />
-                    ))
-                }
+          {mkt?.mutualFunds?.length > 0 ? (
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
+                  AMFI India Mutual Fund NAVs
+                </h2>
+                <span className="font-mono text-micro text-muted-foreground">Live Direct Plans</span>
               </div>
-              {!isMobile && (
-                <div style={{
-                  borderRadius: '16px', overflow: 'hidden',
-                  border: '1px solid var(--glass-border)',
-                  background: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.02)',
-                }}>
-                  {!newsLoading && (news?.articles || []).slice(Math.ceil((news?.articles?.length || 0) / 2)).map((a, i) => (
-                    <NewsCard key={a.id || a.link || i} article={a} delay={i * 0.03} />
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {mkt.mutualFunds.map((mf) => (
+                  <div
+                    key={mf.code}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background/60 p-3.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="line-clamp-2 text-caption font-medium text-foreground">{mf.name}</div>
+                      <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+                        {mf.date || 'Latest NAV'}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right font-mono text-body-sm font-semibold text-foreground tabular-nums">
+                      ₹{mf.nav}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <h2 className="mb-4 font-display text-lg font-medium tracking-tight text-foreground">
+              Economy Dispatch
+            </h2>
+            <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="overflow-hidden rounded-xl border border-border bg-background/50">
+                {newsLoading
+                  ? Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="skeleton m-3 h-16 rounded-lg" />
+                    ))
+                  : articles.slice(0, half).map((a, i) => (
+                      <NewsCard key={`${a.id || a.link || 'eco1'}-${i}`} article={a} />
+                    ))}
+              </div>
+              {!newsLoading && articles.slice(half).length > 0 ? (
+                <div className="overflow-hidden rounded-xl border border-border bg-background/50">
+                  {articles.slice(half).map((a, i) => (
+                    <NewsCard key={`${a.id || a.link || 'eco2'}-${i}`} article={a} />
                   ))}
                 </div>
-              )}
+              ) : null}
             </div>
-          </NeonCard>
-        </main>
+          </div>
+        </div>
 
-        {/* RIGHT SIDE PANEL */}
-        <aside style={{
-          width: 320, borderLeft: '1px solid var(--glass-border)',
-          background: 'var(--bg-card)', padding: '24px',
-          display: 'flex', flexDirection: 'column', gap: 32, overflowY: 'auto'
-        }}>
-          
+        <aside className="flex w-full shrink-0 flex-col gap-6 border-t border-rail bg-surface/50 p-5 lg:w-[320px] lg:border-t-0 lg:border-l">
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b', animation: 'pulse 2s infinite' }}></span> Market Watch
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                Market Watch
+              </span>
+              <span className="size-1.5 rounded-full bg-green-500" />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <AnimatePresence>
-                {displayedIndexes.map(idx => (
-                  <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} key={idx.id} style={{
-                    padding: '12px', background: 'var(--bg-card-solid)', borderRadius: '12px', border: '1px solid var(--glass-border)'
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{idx.id}</div>
-                        <div style={{ fontSize: 10, color: '#64748b' }}>{idx.country}</div>
+            <div className="flex flex-col gap-2.5">
+              {displayedIndexes.map((idx) => (
+                <div
+                  key={idx.id}
+                  className="rounded-xl border border-border bg-surface p-3"
+                >
+                  <div className="mb-1.5 flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-body-sm font-medium text-foreground">{idx.id}</div>
+                      <div className="font-mono text-micro text-muted-foreground">{idx.country}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-mono text-body-sm font-medium text-foreground tabular-nums">
+                        {idx.val.toLocaleString('en-IN', { maximumFractionDigits: 1 })}
                       </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'Rajdhani' }}>{idx.val.toLocaleString(undefined, { maximumFractionDigits: 1 })}</div>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: idx.pct >= 0 ? '#10b981' : '#ef4444' }}>
-                          {idx.pct >= 0 ? '+' : ''}{idx.pct.toFixed(2)}%
-                        </div>
+                      <div
+                        className={`font-mono text-micro tabular-nums ${
+                          idx.pct >= 0
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {idx.pct >= 0 ? '+' : ''}
+                        {idx.pct.toFixed(2)}%
                       </div>
                     </div>
-                    <Sparkline data={idx.history} color={idx.pct >= 0 ? '#10b981' : '#ef4444'} height={24} />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+                  </div>
+                  <Sparkline
+                    idKey={idx.id.replace(/[^a-z0-9]/gi, '')}
+                    data={idx.history}
+                    color={idx.pct >= 0 ? '#16a34a' : '#dc2626'}
+                    height={22}
+                  />
+                </div>
+              ))}
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 16 }}>
-              Commodities Active
+            <div className="mb-3 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+              Commodities
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {commodities.map(c => (
-                <div key={c.id} style={{
-                  padding: '12px', background: 'var(--bg-card-solid)', borderRadius: '12px', border: '1px solid var(--glass-border)'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{c.id}</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'Rajdhani', color: 'var(--text-primary)' }}>{c.val.toFixed(2)}</div>
+            <div className="flex flex-col gap-2">
+              {commodities.map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-xl border border-border bg-surface p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-body-sm font-medium text-foreground">{c.id}</span>
+                    <span className="font-mono text-body-sm font-medium text-foreground tabular-nums">
+                      {c.val.toFixed(2)}
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: 10, color: '#64748b' }}>{c.unit}</div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: c.pct >= 0 ? '#10b981' : '#ef4444' }}>
-                      {c.pct >= 0 ? '+' : ''}{c.pct.toFixed(2)}%
-                    </div>
+                  <div className="mt-1 flex items-center justify-between font-mono text-micro">
+                    <span className="text-muted-foreground">{c.unit}</span>
+                    <span
+                      className={`tabular-nums ${
+                        c.pct >= 0
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {c.pct >= 0 ? '+' : ''}
+                      {c.pct.toFixed(2)}%
+                    </span>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* ─ Currency Monitor ─ */}
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ color: '#0ea5e9', fontSize: 14 }}>💱</span> Currency Monitor
-              <span style={{ marginLeft: 'auto', fontSize: 9, color: '#3b82f6', background: 'rgba(59,130,246,0.1)', padding: '2px 6px', borderRadius: 4, fontWeight: 600 }}>vs USD</span>
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                INR FX Monitor
+              </span>
+              <span className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                in INR (₹)
+              </span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {currencies.map(c => (
-                <div key={c.id} style={{
-                  padding: '10px 12px', background: 'var(--bg-card-solid)',
-                  borderRadius: '10px', border: '1px solid var(--glass-border)',
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  transition: 'background 0.2s'
-                }}>
-                  <span style={{ fontSize: 18, lineHeight: 1 }}>{c.flag}</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{c.id}</div>
-                    <div style={{ fontSize: 10, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
+            <div className="flex flex-col gap-2">
+              {currencies.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2"
+                >
+                  <span className="text-base leading-none">{c.flag}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-caption font-medium text-foreground">{c.id}</div>
+                    <div className="truncate font-mono text-[10px] text-muted-foreground">
+                      {c.name}
+                    </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'Rajdhani', color: 'var(--text-primary)' }}>
+                  <div className="text-right font-mono tabular-nums">
+                    <div className="text-caption font-medium text-foreground">
                       {c.val < 10 ? c.val.toFixed(4) : c.val < 100 ? c.val.toFixed(2) : c.val.toFixed(1)}
                     </div>
-                    <div style={{ fontSize: 10, fontWeight: 600, color: c.pct > 0 ? '#10b981' : c.pct < 0 ? '#ef4444' : '#64748b' }}>
-                      {c.pct > 0 ? '▲' : c.pct < 0 ? '▼' : '─'} {Math.abs(c.pct).toFixed(2)}%
+                    <div
+                      className={`text-[10px] ${
+                        c.pct > 0
+                          ? 'text-green-600 dark:text-green-400'
+                          : c.pct < 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {c.pct > 0 ? '+' : ''}
+                      {c.pct.toFixed(2)}%
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-
         </aside>
-
       </div>
-      <style>{`
-        @keyframes pulse {
-          0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
-          70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-        }
-      `}</style>
     </div>
-  );
+  )
 }
