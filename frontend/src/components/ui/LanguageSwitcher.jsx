@@ -27,12 +27,15 @@ function setGoogleTranslateCookie(langCode) {
   document.cookie = `googtrans=${value}; path=/; domain=${window.location.hostname}`
 }
 
-export default function LanguageSwitcher({ className = '!w-28' }) {
+export default function LanguageSwitcher({ className = '!w-28', triggerClassName = '!h-9 !pl-3.5 !pr-2.5 !text-[13px] !leading-none' }) {
   const { language, setLanguage } = useStore()
   const current = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0]
 
   useEffect(() => {
     if (!language || language === 'en') return
+    if (typeof window.__loadGoogleTranslate === 'function') {
+      window.__loadGoogleTranslate()
+    }
     let tries = 0
     const iv = setInterval(() => {
       const combo = document.querySelector('.goog-te-combo')
@@ -59,10 +62,14 @@ export default function LanguageSwitcher({ className = '!w-28' }) {
   }
 
   return (
-    <div className="bm-language">
+    <div className="bm-language flex items-center">
       <GlassSelect
-        label={<span className="sr-only">Language</span>}
+        tempo="quick"
+        hideLabel
+        ariaLabel="Select language"
+        label={null}
         className={className}
+        triggerClassName={triggerClassName}
         value={current.code}
         options={LANGUAGES.map((lang) => ({ value: lang.code, label: lang.native }))}
         onValueChange={(value) => {

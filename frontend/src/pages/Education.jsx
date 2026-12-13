@@ -1,3 +1,4 @@
+import StoryFocus from '../components/StoryFocus'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import EducationPathways from '../components/EducationPathways'
@@ -9,6 +10,12 @@ import {
 } from '../components/liquid-glass/glass-accordion'
 import { GlassButton } from '../components/liquid-glass/glass-button'
 import { GlassTabs } from '../components/liquid-glass/glass-tabs'
+import {
+  JaaliLatticeLayer,
+  KhadiTricolorBar,
+  LotusMedallion,
+  TricolorTriad,
+} from '../components/IndianMotifs'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { fetchEducationNews } from '../lib/api'
@@ -368,7 +375,8 @@ function UpdateCard({ article }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <span className="font-mono text-micro text-muted-foreground">{state}</span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <StoryFocus article={{ ...article, link: articleUrl }} compact />
           <BookmarkBtn article={article} />
           {articleUrl ? (
             <a
@@ -474,6 +482,7 @@ export default function Education() {
   return (
     <div className="min-w-0">
       <div className="sticky top-16 z-20 border-b border-rail bg-background/85 backdrop-blur-md">
+        <KhadiTricolorBar className="opacity-70" />
         <div className="flex min-w-0 flex-col gap-3 px-4 py-3 sm:px-8 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 max-w-full overflow-x-auto pb-1 md:pb-0">
             <GlassTabs
@@ -529,13 +538,16 @@ export default function Education() {
       </div>
 
       <div className="page space-y-8">
-        <div className="rounded-[28px] bg-stage p-5 sm:p-7">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
-              Live Exam &amp; Education Bulletins
-            </span>
+        <div className="relative overflow-hidden rounded-[28px] border border-border-strong bg-stage p-5 sm:p-7">
+          <JaaliLatticeLayer className="opacity-[0.04] dark:opacity-[0.06]" />
+          <div className="relative z-10 mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+              <TricolorTriad />
+              <LotusMedallion className="size-3.5 text-foreground/80" />
+              <span>Learning &amp; Exam Horizon · शिक्षा</span>
+            </div>
             <Badge variant="outline" size="sm">
-              {liveAlerts.length} live
+              {liveAlerts.length} live notices
             </Badge>
           </div>
           <GlassAccordion variant="tiles" type="single" collapsible defaultValue={`alert-${liveAlerts[0]?.id}`}>
@@ -560,7 +572,7 @@ export default function Education() {
           </GlassAccordion>
         </div>
 
-        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+        <div className="bm-stagger grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {CATEGORY_CARDS.map((card) => {
             const active = activeFilter === card.id
             const statKey = card.id.charAt(0).toUpperCase() + card.id.slice(1)
@@ -571,10 +583,10 @@ export default function Education() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveFilter(card.id === activeFilter ? 'all' : card.id)}
-                className={`flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-colors ${
+                className={`press flex flex-col items-start justify-between rounded-2xl border p-4 text-left backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 ${
                   active
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-border bg-surface text-foreground hover:border-foreground/30'
+                    : 'border-border bg-surface/90 text-foreground hover:border-foreground/30'
                 }`}
               >
                 <div>
@@ -646,7 +658,7 @@ export default function Education() {
           ) : null}
         </section>
 
-        <section>
+        <section className="bm-defer-band">
           <h2 className="mb-4 font-display text-[clamp(1.25rem,1.05rem+0.9vw,1.625rem)] leading-[1.1] tracking-[-0.02em] text-foreground">
             Recommended Tracks
           </h2>
@@ -668,7 +680,7 @@ export default function Education() {
           </div>
         </section>
 
-        <section>
+        <section className="bm-defer-band">
           <h2 className="mb-4 font-display text-[clamp(1.25rem,1.05rem+0.9vw,1.625rem)] leading-[1.1] tracking-[-0.02em] text-foreground">
             National Exam Calendar &amp; Official Portals
           </h2>

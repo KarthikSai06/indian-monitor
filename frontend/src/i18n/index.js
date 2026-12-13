@@ -8,14 +8,14 @@ i18n.use(initReactI18next).init({
     en: {
       translation: {
         onboarding: {
-          title: 'Customize your intelligence feed.',
+          title: 'What interests you?',
           subtitle:
-            'Choose the desks and regional signals you want highlighted across your workspace.',
-          cta: 'Enter Bharat Monitor',
+            'Choose which shortcuts appear first on your home page. You can still explore every topic.',
+          cta: 'Continue',
           skip: 'Skip for now',
         },
         sections: {
-          incidentMap: 'India Telemetry Map',
+          incidentMap: 'Incident & weather map',
           viewAll: 'View All',
           news: 'News',
           markets: 'Markets',

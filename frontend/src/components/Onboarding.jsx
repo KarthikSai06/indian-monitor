@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Checkbox } from './liquid-glass/controls/Checkbox'
 import { GlassButton } from './liquid-glass/glass-button'
 import { Button } from './ui/button'
-import { column } from '../site/frame-tokens'
+import { Wordmark } from '../site/chrome'
+import EditionLandscape from './EditionLandscape'
 import useStore from '../store/useStore'
 
 const FEATURES = [
@@ -19,7 +20,7 @@ const FEATURES = [
   { id: 'markets', label: 'Markets' },
 ]
 
-export default function Onboarding({ onDone }) {
+export default function Onboarding() {
   const { t } = useTranslation()
   const { setOnboardingDone, setSelectedFeatures, theme } = useStore()
   const [selected, setSelected] = useState([])
@@ -27,55 +28,47 @@ export default function Onboarding({ onDone }) {
     setSelected((items) =>
       items.includes(id) ? items.filter((item) => item !== id) : [...items, id],
     )
-  const enter = () => {
-    setSelectedFeatures(selected.length ? selected : FEATURES.map((feature) => feature.id))
+  const enter = (all = false) => {
+    setSelectedFeatures(!all && selected.length ? selected : FEATURES.map((feature) => feature.id))
     setOnboardingDone(true)
-    onDone()
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-4 py-12 text-foreground">
-      <div className={`${column} w-full max-w-2xl`}>
-        <section className="rounded-[28px] border border-border bg-surface p-6 sm:p-10">
-          <div className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
-            Welcome to Bharat Monitor
-          </div>
-          <h1 className="mt-2 font-display text-[clamp(1.75rem,1.4rem+1.4vw,2.5rem)] leading-[1.08] tracking-[-0.03em] text-foreground">
-            {t('onboarding.title', 'Customize your intelligence feed.')}
-          </h1>
-          <p className="mt-2.5 max-w-[50ch] text-body text-muted-foreground">
-            {t(
-              'onboarding.subtitle',
-              'Choose the desks and regional signals you want highlighted across your workspace.',
-            )}
-          </p>
-
-          <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {FEATURES.map((feature) => (
-              <div
-                key={feature.id}
-                className="flex items-center rounded-xl border border-border bg-background/60 px-3.5 py-2.5"
-              >
-                <Checkbox
-                  theme={theme}
-                  checked={selected.includes(feature.id)}
-                  onChange={() => toggle(feature.id)}
-                  label={feature.label}
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <GlassButton size="lg" material="tinted" onClick={enter}>
-              {t('onboarding.cta', 'Enter Bharat Monitor')}
-            </GlassButton>
-            <Button variant="ghost" size="lg" onClick={enter}>
-              {t('onboarding.skip', 'Skip for now')}
-            </Button>
-          </div>
-        </section>
+    <main className="edition-start">
+      <div className="edition-cover">
+        <EditionLandscape format="portrait" />
+        <div className="edition-inscription">
+          <span>भारत मॉनिटर</span>
+          <p>India, in perspective.</p>
+        </div>
       </div>
+      <section className="edition-choices">
+        <Wordmark />
+        <h1 className="edition-title">{t('onboarding.title')}</h1>
+        <p className="text-muted-foreground">{t('onboarding.subtitle')}</p>
+        <div className="edition-options">
+          {FEATURES.map((feature) => (
+            <div key={feature.id} className="edition-option">
+              <Checkbox
+                theme={theme}
+                color="#137468"
+                checked={selected.includes(feature.id)}
+                onChange={() => toggle(feature.id)}
+                label={feature.label}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          <GlassButton size="lg" material="tinted" className="edition-primary" onClick={() => enter()}>
+            {t('onboarding.cta', 'Enter Bharat Monitor')}
+          </GlassButton>
+          <Button variant="ghost" size="lg" onClick={() => enter(true)}>
+            {t('onboarding.skip', 'Skip for now')}
+          </Button>
+        </div>
+      </section>
     </main>
   )
 }

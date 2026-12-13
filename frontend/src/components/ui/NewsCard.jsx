@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import StoryFocus from '../StoryFocus'
+import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from './badge'
 import { Button } from './button'
@@ -122,6 +123,7 @@ function CompactCard({ article }) {
               src={article.thumbnail}
               alt=""
               loading="lazy"
+              decoding="async"
               className="size-full object-cover"
             />
           ) : (
@@ -141,6 +143,11 @@ function CompactCard({ article }) {
             {article.importance >= 4 ? (
               <Badge variant="removed" size="sm">
                 Priority
+              </Badge>
+            ) : null}
+            {article.corroborationCount >= 2 ? (
+              <Badge variant="improved" size="sm">
+                {article.corroborationCount} sources
               </Badge>
             ) : null}
             {article.state && article.state !== 'India' ? (
@@ -164,6 +171,7 @@ function CompactCard({ article }) {
           </h3>
 
           <div className="mt-2 flex flex-wrap items-center gap-3">
+            <StoryFocus article={article} translated={translated} />
             <a
               href={article.link}
               target="_blank"
@@ -239,6 +247,8 @@ function FeaturedCard({ article }) {
             <img
               src={article.thumbnail}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="size-full object-cover"
             />
           </div>
@@ -253,6 +263,11 @@ function FeaturedCard({ article }) {
               {article.category ? (
                 <Badge variant="outline" size="sm">
                   {article.category}
+                </Badge>
+              ) : null}
+              {article.corroborationCount >= 2 ? (
+                <Badge variant="improved" size="sm">
+                  {article.corroborationCount} sources
                 </Badge>
               ) : null}
               {translated && language !== 'en' ? (
@@ -294,6 +309,7 @@ function FeaturedCard({ article }) {
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <div className="flex flex-wrap items-center gap-2">
+              <StoryFocus article={article} translated={translated} />
               <Button asChild size="sm">
                 <a href={article.link} target="_blank" rel="noopener noreferrer">
                   {t('common.readMore', 'Read story')} →
@@ -317,7 +333,9 @@ function FeaturedCard({ article }) {
   )
 }
 
-export default function NewsCard({ article, featured = false }) {
+const MemoNewsCard = memo(function NewsCard({ article, featured = false }) {
   if (featured) return <FeaturedCard article={article} />
   return <CompactCard article={article} />
-}
+})
+
+export default MemoNewsCard

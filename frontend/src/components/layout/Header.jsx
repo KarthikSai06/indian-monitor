@@ -25,9 +25,68 @@ import LanguageSwitcher from '../ui/LanguageSwitcher'
 
 export function Brand({ to = '/' }) {
   return (
-    <Link to={to} aria-label="Bharat Monitor home" className="flex shrink-0 items-center text-foreground">
+    <Link to={to} aria-label="Bharat Monitor home" className="edition-brand flex shrink-0 items-center text-foreground">
       <Wordmark />
     </Link>
+  )
+}
+
+function SearchGlyph({ className = 'size-3.5' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.8-3.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function BookmarkGlyph({ className = 'size-3.5' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" className={className} aria-hidden="true">
+      <path d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function AccessibilityMenu() {
+  const { textSize, setTextSize, highContrast, setHighContrast, reducedMotion, setReducedMotion } = useStore()
+  const anyActive = textSize === 'large' || highContrast || reducedMotion === 'reduce'
+
+  return (
+    <GlassDropdownMenu tempo="quick">
+      <GlassDropdownMenuTrigger
+        aria-label="Accessibility and reading comfort settings"
+        title="Accessibility & display options"
+        className="!h-9 w-9 shrink-0 !px-0 font-mono text-[11px] font-semibold"
+      >
+        Aa
+      </GlassDropdownMenuTrigger>
+      <GlassDropdownMenuContent align="end">
+        <GlassDropdownMenuItem onSelect={() => setTextSize(textSize === 'large' ? 'default' : 'large')}>
+          {textSize === 'large' ? '✓ Large Text Mode' : 'Large Text Mode'}
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={() => setHighContrast(!highContrast)}>
+          {highContrast ? '✓ High Contrast Glass' : 'High Contrast Glass'}
+        </GlassDropdownMenuItem>
+        <GlassDropdownMenuItem onSelect={() => setReducedMotion(reducedMotion === 'reduce' ? 'system' : 'reduce')}>
+          {reducedMotion === 'reduce' ? '✓ Reduce Motion' : 'Reduce Motion'}
+        </GlassDropdownMenuItem>
+        {anyActive && (
+          <>
+            <GlassDropdownMenuSeparator />
+            <GlassDropdownMenuItem
+              onSelect={() => {
+                setTextSize('default')
+                setHighContrast(false)
+                setReducedMotion('system')
+              }}
+            >
+              Reset display defaults
+            </GlassDropdownMenuItem>
+          </>
+        )}
+      </GlassDropdownMenuContent>
+    </GlassDropdownMenu>
   )
 }
 
@@ -36,16 +95,17 @@ export function ThemeButton() {
   const dark = theme === 'dark'
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="icon"
+      className="size-9 shrink-0 rounded-full border-border bg-surface/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md hover:border-border-strong hover:bg-surface"
       onPointerEnter={warmTheme}
       onFocus={warmTheme}
       onClick={(event) => turnTheme(dark ? 'light' : 'dark', event.currentTarget)}
       aria-label={dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       title={dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
     >
-      <HugeiconsIcon icon={Sun01Icon} className="dark:hidden" />
-      <HugeiconsIcon icon={MoonStarIcon} className="hidden dark:block" />
+      <HugeiconsIcon icon={Sun01Icon} className="size-4 dark:hidden" />
+      <HugeiconsIcon icon={MoonStarIcon} className="hidden size-4 dark:block" />
     </Button>
   )
 }
@@ -185,7 +245,7 @@ function Dock({ section, onOpenSettings, onOpenAbout, authenticated }) {
                 </Link>
               </NavigationMenuLink>
             </NavigationMenuItem>
-            <NavigationMenuItem className="max-lg:hidden">
+            <NavigationMenuItem className="max-xl:hidden">
               <NavigationMenuLink asChild>
                 <Link to="/festivals" {...follow} className={cn(navigationMenuTriggerStyle(), section === '/festivals' && 'font-medium text-foreground')}>
                   Festivals
@@ -216,13 +276,7 @@ function Dock({ section, onOpenSettings, onOpenAbout, authenticated }) {
                 </a>
               </NavigationMenuLink>
             </NavigationMenuItem>
-            <NavigationMenuItem className="max-lg:hidden">
-              <NavigationMenuLink asChild>
-                <a href="#access" {...follow} className={navigationMenuTriggerStyle()}>
-                  Sign in
-                </a>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
+
           </>
         )}
       </NavigationMenuList>
@@ -235,7 +289,7 @@ function MobileMenu({ onOpenSettings, onOpenAbout, onOpenSearch, authenticated }
   const closeRef = useRef(null)
 
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 48rem)')
+    const mq = window.matchMedia('(min-width: 80rem)')
     const close = () => mq.matches && setOpen(false)
     mq.addEventListener('change', close)
     return () => mq.removeEventListener('change', close)
@@ -248,8 +302,8 @@ function MobileMenu({ onOpenSettings, onOpenAbout, onOpenSearch, authenticated }
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Menu" className="md:hidden">
-          <HugeiconsIcon icon={MenuIcon} />
+        <Button variant="outline" size="icon" aria-label="Menu" className="size-9 rounded-full border-border bg-surface/85 xl:hidden">
+          <HugeiconsIcon icon={MenuIcon} className="size-4" />
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -260,7 +314,7 @@ function MobileMenu({ onOpenSettings, onOpenAbout, onOpenSearch, authenticated }
           e.preventDefault()
           closeRef.current?.focus()
         }}
-        className="bottom-0 border-b-0 md:hidden"
+        className="bottom-0 border-b-0 xl:hidden [&_.edition-wordmark]:text-base"
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <div className="border-b border-rail">
@@ -306,9 +360,20 @@ function MobileMenu({ onOpenSettings, onOpenAbout, onOpenSearch, authenticated }
                 </SheetClose>
               )}
             </div>
+            {!authenticated && (
+              <div className="flex flex-col">
+                <p className={group}>Explore</p>
+                <SheetClose asChild><a href="#preview" className={row}>Preview</a></SheetClose>
+                <SheetClose asChild><a href="#coverage" className={row}>Coverage</a></SheetClose>
+              </div>
+            )}
             <div className="flex flex-col gap-3 px-3">
               <p className="text-caption font-medium text-muted-foreground">Language</p>
               <LanguageSwitcher className="!w-full" />
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-caption font-medium text-muted-foreground">Accessibility</span>
+                <AccessibilityMenu />
+              </div>
             </div>
             {(onOpenSettings || onOpenAbout || (authenticated && onOpenSearch)) && (
               <div className="flex flex-col">
@@ -316,7 +381,10 @@ function MobileMenu({ onOpenSettings, onOpenAbout, onOpenSearch, authenticated }
                 {authenticated && onOpenSearch && (
                   <SheetClose asChild>
                     <button type="button" onClick={onOpenSearch} className={`${row} w-full cursor-pointer text-left`}>
-                      Search &amp; Saved
+                      <span className="inline-flex items-center gap-2.5">
+                        <SearchGlyph className="size-4 text-muted-foreground" />
+                        <span>Search &amp; Saved</span>
+                      </span>
                     </button>
                   </SheetClose>
                 )}
@@ -348,18 +416,29 @@ export default function Header({ onOpenSettings, onOpenAbout, transparentOverHer
   const { bookmarks } = useStore()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [searchModal, setSearchModal] = useState({ open: false, tab: 'search' })
+  const [searchModal, setSearchModal] = useState({ open: false, tab: 'search', query: '' })
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '')
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if (!user) return
       if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
         e.preventDefault()
-        setSearchModal((prev) => ({ open: !prev.open, tab: 'search' }))
+        setSearchModal((prev) => ({ open: !prev.open, tab: 'search', query: '' }))
       }
     }
+    const onOpenSearch = (e) => {
+      if (!user) return
+      const tab = e.detail?.tab || 'search'
+      const query = e.detail?.query || ''
+      setSearchModal({ open: true, tab, query })
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('bm-open-search', onOpenSearch)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('bm-open-search', onOpenSearch)
+    }
   }, [user])
   const aliases = { '/markets': '/economy', '/live': '/news', '/entertainment': '/news', '/current-affairs': '/news' }
   const normalized = aliases[pathname] || pathname
@@ -384,49 +463,64 @@ export default function Header({ onOpenSettings, onOpenAbout, transparentOverHer
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-rail">
+      <header className="edition-header sticky top-0 z-40 w-full border-b border-rail">
       <div
         aria-hidden
         className={`absolute inset-0 -z-10 transition-[background-color] duration-200 ${
           solid ? 'bg-background/80 backdrop-blur-xl backdrop-saturate-150' : 'bg-transparent'
         }`}
       />
-      <div className={`${column} flex h-16 items-center gap-4 px-4 sm:gap-6 sm:px-6`}>
+      <div className={`${column} flex h-16 items-center justify-between gap-3 px-4 sm:px-6`}>
         <Rivets at={['bl', 'br']} />
         <Brand />
-        <div className="absolute left-1/2 hidden w-max -translate-x-1/2 md:block">
+        <div className="hidden min-w-0 flex-1 items-center justify-center xl:flex">
           <Dock section={section} onOpenSettings={onOpenSettings} onOpenAbout={onOpenAbout} authenticated={!!user} />
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="edition-actions flex shrink-0 items-center gap-2">
           {user && (
             <>
               <button
                 type="button"
-                onClick={() => setSearchModal({ open: true, tab: 'search' })}
-                aria-label="Global search (Ctrl+K)"
-                className="hidden h-8 items-center gap-2 rounded-full border border-border bg-surface/80 px-3 text-caption text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground sm:inline-flex"
+                onClick={() => setSearchModal({ open: true, tab: 'search', query: '' })}
+                aria-label="Global search"
+                className="press inline-flex size-9 items-center justify-center rounded-full border border-border bg-surface/85 text-muted-foreground backdrop-blur-md transition-colors hover:border-border-strong hover:text-foreground sm:hidden"
               >
-                <span>Search</span>
-                <kbd className="font-mono text-[10px] opacity-70">⌘K</kbd>
+                <SearchGlyph className="size-3.5" />
               </button>
               <button
                 type="button"
-                onClick={() => setSearchModal({ open: true, tab: 'saved' })}
-                aria-label={`Saved items (${bookmarks.length})`}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface/80 px-2.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                onClick={() => setSearchModal({ open: true, tab: 'search', query: '' })}
+                aria-label="Global search (Ctrl+K)"
+                className="press hidden h-9 items-center gap-2 rounded-full border border-border bg-surface/85 pr-1.5 pl-3 text-caption text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-all hover:border-border-strong hover:bg-surface hover:text-foreground sm:inline-flex"
               >
-                <span>Saved</span>
-                <span className="text-foreground">{bookmarks.length}</span>
+                <SearchGlyph className="size-3.5 text-foreground/75" />
+                <span>Search</span>
+                <kbd className="hidden h-5 items-center rounded-full border border-border bg-stage px-1.5 font-mono text-[10px] font-medium text-muted-foreground xl:inline-flex">
+                  {isMac ? '⌘K' : 'Ctrl K'}
+                </kbd>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchModal({ open: true, tab: 'saved', query: '' })}
+                aria-label={`Saved items (${bookmarks.length})`}
+                className="edition-saved press inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface/85 pr-1.5 pl-2.5 font-mono text-[11px] text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-all hover:border-border-strong hover:bg-surface hover:text-foreground"
+              >
+                <BookmarkGlyph className="size-3.5 text-foreground/75" />
+                <span className="edition-saved-label hidden xl:inline">Saved</span>
+                <span key={bookmarks.length} className="edition-saved-count inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-stage px-1.5 text-[10px] font-medium text-foreground tabular-nums">
+                  {bookmarks.length}
+                </span>
               </button>
             </>
           )}
-          <div className="hidden sm:block">
-            <LanguageSwitcher className="!w-32" />
+          <div className="edition-language hidden items-center sm:flex">
+            <LanguageSwitcher className="!w-28" triggerClassName="!h-9 !pl-3.5 !pr-2.5 !text-[13px] !leading-none" />
           </div>
+          <AccessibilityMenu />
           <ThemeButton />
           {user && (
-            <GlassDropdownMenu>
-              <GlassDropdownMenuTrigger aria-label={`Account: ${user?.name || 'Profile'}`} id="header-user-btn" className="w-10 !px-0">
+            <GlassDropdownMenu tempo="quick">
+              <GlassDropdownMenuTrigger aria-label={`Account: ${user?.name || 'Profile'}`} id="header-user-btn" className="!h-9 w-9 shrink-0 !px-0">
                 {initials}
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="end">
@@ -446,10 +540,11 @@ export default function Header({ onOpenSettings, onOpenAbout, transparentOverHer
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
           )}
+          {!user && <a className="edition-signin press" href="#access">Sign in</a>}
           <MobileMenu
             onOpenSettings={onOpenSettings}
             onOpenAbout={onOpenAbout}
-            onOpenSearch={() => setSearchModal({ open: true, tab: 'search' })}
+            onOpenSearch={() => setSearchModal({ open: true, tab: 'search', query: '' })}
             authenticated={!!user}
           />
         </div>
@@ -459,6 +554,7 @@ export default function Header({ onOpenSettings, onOpenAbout, transparentOverHer
         <GlobalSearchModal
           open={searchModal.open}
           initialTab={searchModal.tab}
+          initialQuery={searchModal.query}
           onClose={() => setSearchModal((prev) => ({ ...prev, open: false }))}
         />
       )}

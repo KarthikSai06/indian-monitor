@@ -645,14 +645,14 @@ export const HANDED_ON = new WeakSet<Event>()
 export type GlassTempo = 'default' | 'quick'
 /** What `quick` plays the motions at. Popups: × their pace. Menu: its spring times (seconds). */
 export const QUICK = {
-  /** The stretch (Select, Dropdown Menu): 2.12 × as fast opening (in place by 250 ms), 1.12 × closing (gone by 200 ms). */
-  stretch: { open: 2.12, close: 1.12 },
-  /** The morph (Popover, Dropdown Menu `over`): the way down included, in place by 250 ms; back in by 200 ms. */
-  morph: { open: 3.4, close: 2.08 },
-  /** The growing menu (Menu): MENU.open and MENU.close in place of Glass HQ's 0.42 and 0.32. */
-  menu: { open: 0.4, close: 0.27 },
+  /** The stretch (Select, Dropdown Menu): responsive fluid snap (~160 ms open, ~125 ms close). */
+  stretch: { open: 3.2, close: 2.6 },
+  /** The morph (Popover, Dropdown Menu `over`): snappy morph and calm return. */
+  morph: { open: 3.8, close: 2.6 },
+  /** The growing menu (Menu): crisp spring timings (seconds). */
+  menu: { open: 0.24, close: 0.17 },
 }
-let tempoNow: GlassTempo = 'default'
+let tempoNow: GlassTempo = 'quick'
 const tempoListeners = new Set<() => void>()
 /** The page's tempo. */
 export const glassTempo = () => tempoNow

@@ -44,6 +44,9 @@ export const fetchTelemetry = () =>
 export const fetchWeather = (city) =>
   api.get(`/weather/${city}`).then(r => r.data);
 
+export const fetchWeatherByCoords = (lat, lon, label = 'Your Location') =>
+  api.get('/weather/coords', { params: { lat, lon, label } }).then(r => r.data);
+
 export const fetchMarkets = () =>
   api.get('/markets').then(r => r.data);
 

@@ -32,34 +32,90 @@ const DESKS = [
 ]
 
 const STATES_QUICK = [
+  'Andaman & Nicobar',
   'Andhra Pradesh',
+  'Arunachal Pradesh',
   'Assam',
   'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra & Nagar Haveli',
   'Delhi',
   'Goa',
   'Gujarat',
   'Haryana',
   'Himachal Pradesh',
   'Jammu & Kashmir',
+  'Jharkhand',
   'Karnataka',
   'Kerala',
+  'Ladakh',
+  'Lakshadweep',
   'Madhya Pradesh',
   'Maharashtra',
   'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
   'Odisha',
+  'Puducherry',
   'Punjab',
   'Rajasthan',
+  'Sikkim',
   'Tamil Nadu',
   'Telangana',
+  'Tripura',
   'Uttar Pradesh',
   'Uttarakhand',
   'West Bengal',
 ]
 
-function SearchModalBody({ initialTab = 'search', onClose }) {
+/**
+ * Multi-signal fuzzy scorer: rewards exact match, prefix, word-start hits,
+ * multi-token coverage, and ordered character subsequence matches.
+ */
+function fuzzyScore(rawQuery, ...fields) {
+  const q = rawQuery.trim().toLowerCase()
+  if (!q) return 1
+  const text = fields.filter(Boolean).join(' ').toLowerCase()
+  if (!text) return 0
+  if (text === q) return 120
+  if (text.startsWith(q)) return 95
+
+  const tokens = q.split(/\s+/).filter(Boolean)
+  let score = 0
+  let tokenHits = 0
+  for (const tok of tokens) {
+    const idx = text.indexOf(tok)
+    if (idx !== -1) {
+      tokenHits++
+      const wordBoundary = idx === 0 || /[^a-z0-9]/.test(text[idx - 1])
+      score += wordBoundary ? 35 : 18
+    }
+  }
+  if (tokenHits === tokens.length) return 50 + score
+
+  // Ordered subsequence fallback (handles abbreviations like "blore", "tn", "j&k")
+  let qi = 0
+  let consecutive = 0
+  let maxConsec = 0
+  for (let i = 0; i < text.length && qi < q.length; i++) {
+    if (text[i] === q[qi]) {
+      qi++
+      consecutive++
+      if (consecutive > maxConsec) maxConsec = consecutive
+    } else {
+      consecutive = 0
+    }
+  }
+  if (qi === q.length) return 12 + maxConsec * 4 + tokenHits * 10
+  return 0
+}
+
+function SearchModalBody({ initialTab = 'search', initialQuery = '', onClose }) {
   const [tab, setTab] = useState(initialTab)
-  const [query, setQuery] = useState('')
-  const [debounced, setDebounced] = useState('')
+  const [query, setQuery] = useState(initialQuery)
+  const [debounced, setDebounced] = useState(initialQuery.trim())
   const navigate = useNavigate()
   const { bookmarks, toggleBookmark, clearBookmarks, setSelectedMapState } = useStore()
 
@@ -90,38 +146,54 @@ function SearchModalBody({ initialTab = 'search', onClose }) {
   })
 
   const matchedDesks = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     if (!q) return DESKS
-    return DESKS.filter(
-      (d) => d.label.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q)
-    )
+    return DESKS
+      .map((d) => ({ item: d, score: fuzzyScore(q, d.label, d.desc) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.item)
   }, [query])
 
   const matchedStates = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     if (!q) return []
-    return STATES_QUICK.filter((s) => s.toLowerCase().includes(q)).slice(0, 6)
+    return STATES_QUICK
+      .map((s) => ({ item: s, score: fuzzyScore(q, s) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((x) => x.item)
   }, [query])
 
   const matchedChannels = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     if (!q) return []
     return (streamsData?.channels || [])
-      .filter((c) => c.name?.toLowerCase().includes(q) || c.state?.toLowerCase().includes(q))
+      .map((c) => ({ item: c, score: fuzzyScore(q, c.name, c.state, c.lang) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || (b.item.isLive ? 1 : 0) - (a.item.isLive ? 1 : 0))
       .slice(0, 5)
+      .map((x) => x.item)
   }, [query, streamsData])
 
   const matchedExamsAndHolidays = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     if (!q) return []
-    const ex = EXAMS_QUICK.filter(
-      (e) => e.label.toLowerCase().includes(q) || e.tag.toLowerCase().includes(q)
-    ).map((e) => ({ title: e.label, badge: e.tag, to: e.to }))
+    const ex = EXAMS_QUICK
+      .map((e) => ({ title: e.label, badge: e.tag, to: e.to, score: fuzzyScore(q, e.label, e.tag) }))
+      .filter((x) => x.score > 0)
     const hols = (holidaysData?.holidays || [])
-      .filter((h) => h.name?.toLowerCase().includes(q) || h.date?.includes(q))
-      .slice(0, 4)
-      .map((h) => ({ title: `${h.name} (${h.date})`, badge: `In ${h.daysUntil}d`, to: '/festivals' }))
-    return [...ex, ...hols].slice(0, 6)
+      .map((h) => ({
+        title: `${h.name} (${h.date})`,
+        badge: `In ${h.daysUntil}d`,
+        to: '/festivals',
+        score: fuzzyScore(q, h.name, h.date),
+      }))
+      .filter((x) => x.score > 0)
+    return [...ex, ...hols]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
   }, [query, holidaysData])
 
   const articles = debounced.length >= 1 ? (articleData?.articles || []).slice(0, 8) : []
@@ -139,7 +211,15 @@ function SearchModalBody({ initialTab = 'search', onClose }) {
       optics={{ frostMix: 1, frostEdge: 1, bendDepth: 0 }}
       className="max-w-2xl overflow-hidden"
     >
-      <GlassDialogTitle>Command Search &amp; Saved List</GlassDialogTitle>
+      <GlassDialogTitle className="flex items-center gap-2.5">
+        <span className="inline-flex size-7 items-center justify-center rounded-lg border border-border bg-stage text-foreground">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="size-4" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.8-3.8" strokeLinecap="round" />
+          </svg>
+        </span>
+        <span>Command Search &amp; Saved List</span>
+      </GlassDialogTitle>
       <GlassDialogDescription>
         Search across live headlines, Indian states, exams, public holidays &amp; TV channels (Ctrl+K).
       </GlassDialogDescription>
@@ -392,7 +472,7 @@ function SearchModalBody({ initialTab = 'search', onClose }) {
   )
 }
 
-export default function GlobalSearchModal({ open, initialTab = 'search', onClose }) {
+export default function GlobalSearchModal({ open, initialTab = 'search', initialQuery = '', onClose }) {
   return (
     <GlassDialog
       open={open}
@@ -400,7 +480,7 @@ export default function GlobalSearchModal({ open, initialTab = 'search', onClose
         if (!next) onClose()
       }}
     >
-      {open && <SearchModalBody initialTab={initialTab} onClose={onClose} />}
+      {open && <SearchModalBody initialTab={initialTab} initialQuery={initialQuery} onClose={onClose} />}
     </GlassDialog>
   )
 }

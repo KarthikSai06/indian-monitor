@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { GlassButton } from '../components/liquid-glass/glass-button'
 import { GlassTabs } from '../components/liquid-glass/glass-tabs'
+import { KhadiTricolorBar, LotusMedallion, TricolorTriad } from '../components/IndianMotifs'
 import LiveChannelsGrid from '../components/ui/LiveChannelsGrid'
 import NewsCard from '../components/ui/NewsCard'
 import TickerBar from '../components/ui/TickerBar'
@@ -149,10 +151,41 @@ function StateSelector({ activeState, setActiveState }) {
   )
 }
 
+const VALID_DESKS = new Set([
+  'national',
+  'state',
+  'sports',
+  'cinema',
+  'technology',
+  'defence',
+  'crime',
+  'currentAffairs',
+])
+
 export default function News() {
-  const [subTab, setSubTab] = useState('national')
-  const [activeState, setActiveState] = useState('andhra')
-  const [search, setSearch] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const deskParam = searchParams.get('desk')
+  const stateParam = searchParams.get('state')
+  const qParam = searchParams.get('q')
+
+  const subTab = VALID_DESKS.has(deskParam) ? deskParam : 'national'
+  const activeState = ALL_STATES.some((s) => s.key === stateParam) ? stateParam : 'andhra'
+
+  const setSubTab = (nextDesk) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('desk', nextDesk)
+    if (nextDesk !== 'state') next.delete('state')
+    setSearchParams(next, { replace: true })
+  }
+
+  const setActiveState = (nextState) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('desk', 'state')
+    next.set('state', nextState)
+    setSearchParams(next, { replace: true })
+  }
+
+  const [search, setSearch] = useState(qParam || '')
   const [moodFilter, setMoodFilter] = useState('all')
   const [page, setPage] = useState(1)
   const q = useDebounce(search, 350)
@@ -227,6 +260,7 @@ export default function News() {
       ) : null}
 
       <div className="sticky top-16 z-20 border-y border-rail bg-background/85 backdrop-blur-md">
+        <KhadiTricolorBar className="opacity-70" />
         <div className="flex min-w-0 flex-col gap-3 px-4 py-3 sm:px-8">
           <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 max-w-full overflow-x-auto pb-1 md:pb-0">
@@ -269,7 +303,7 @@ export default function News() {
                 key={id}
                 type="button"
                 onClick={() => setMoodFilter(id)}
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+                className={`press rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
                   moodFilter === id
                     ? 'border-foreground bg-foreground text-background'
                     : 'border-border bg-surface text-muted-foreground hover:text-foreground'
@@ -284,12 +318,17 @@ export default function News() {
 
       <div className="page pt-6">
         {!isLoading && articles[0] ? (
-          <div className="mb-6 rounded-[28px] bg-stage p-3 sm:p-5">
+          <div className="edition-lead mb-6">
+            <div className="mb-2.5 flex items-center gap-2 px-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+              <TricolorTriad />
+              <LotusMedallion className="size-3.5 text-foreground/80" />
+              <span>Lead Story · प्रमुख समाचार</span>
+            </div>
             <NewsCard article={articles[0]} featured />
           </div>
         ) : null}
 
-        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="bm-defer-band grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
           <NewsListContainer
             articles={isLoading ? [] : colOneArticles}
             isLoading={isLoading}

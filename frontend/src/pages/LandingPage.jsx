@@ -1,3 +1,4 @@
+import ScenePicker from '../components/ScenePicker'
 import NumberFlow from '@number-flow/react'
 import { useEffect, useRef, useState } from 'react'
 import { GlassButton } from '../components/liquid-glass/glass-button'
@@ -8,10 +9,12 @@ import { SWEEP, pullPage, sweepFrom, sweepPage } from '../components/liquid-glas
 import { GlassTabs } from '../components/liquid-glass/glass-tabs'
 import { GlassToaster, toast } from '../components/liquid-glass/glass-toast'
 import Header from '../components/layout/Header'
+import IndianCanvasBackdrop from '../components/IndianCanvasBackdrop'
+import EditionLandscape from '../components/EditionLandscape'
 import { useAuth } from '../context/auth-context'
+import useStore from '../store/useStore'
 import { FrameSection, SiteFooter } from '../site/chrome'
-import { DESK_ROUTES, column } from '../site/frame-tokens'
-import { TickerBand } from '../site/TickerBand'
+import { DESK_ROUTES } from '../site/frame-tokens'
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -41,45 +44,41 @@ const MARKET_PREVIEW = {
   inr: { val: 86.75, unit: 'INR', sub: 'USD / INR Spot · -0.08%' },
 }
 
-const FACTS = [
-  { fig: 'Fig 0.1', stat: '36', title: 'states & UTs', body: 'Dedicated news streams and regional weather bulletins across every Indian state and territory.' },
-  { fig: 'Fig 0.2', stat: '16', title: 'Indian languages', body: 'Read dispatches in English, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, and nine more scripts.' },
-  { fig: 'Fig 0.3', stat: '6', title: 'live intelligence desks', body: 'Incident maps, national news, markets & commodities, weather, festivals, and education pathways.' },
+const PRINTS = [
+  { scene: '/', label: 'Lakes of Rajasthan' },
+  { scene: '/economy', label: 'Mumbai skyline' },
+  { scene: '/monsoon', label: 'Monsoon in the Ghats' },
+  { scene: '/peaks', label: 'Himalayan foothills' },
+  { scene: '/coast', label: 'Kerala backwaters' },
+  { scene: '/education', label: 'Nalanda, Bihar' },
+  { scene: '/temple', label: 'Temple towns of Tamil Nadu' },
+  { scene: '/festivals', label: 'Festival of lights' },
 ]
 
-function PreviewAnnotations() {
-  const note = 'flex h-0 items-center gap-2.5 font-mono text-micro whitespace-nowrap text-muted-foreground'
-  const line = 'h-px w-10 bg-[linear-gradient(to_right,var(--border-strong)_50%,transparent_0)] bg-[size:4px_1px]'
-  const dot = 'size-[5px] rounded-full bg-foreground/35'
+function Panorama() {
+  const [preview, setPreview] = useState('')
+  const [index, setIndex] = useState(0)
+  const { scene, label } = PRINTS[index]
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 hidden @min-[1080px]:block">
-      <div className="absolute top-1/2 right-[calc(50%+312px)] flex flex-col items-end">
-        {['scope: 36 states', 'scripts: 16 langs'].map((n, k) => (
-          <span key={n} className={note} style={{ translate: `0 ${k ? 22 : -22}px` }}>
-            {n}
-            <span className={line} />
-            <span className={dot} />
-          </span>
-        ))}
-      </div>
-      <div className="absolute top-1/2 left-[calc(50%+312px)] flex flex-col items-start">
-        {['markets: NSE / BSE', 'telemetry: IST live'].map((n, k) => (
-          <span key={n} className={note} style={{ translate: `0 ${k ? 22 : -22}px` }}>
-            <span className={dot} />
-            <span className={line} />
-            {n}
-          </span>
-        ))}
-      </div>
-    </div>
+    <figure className="edition-panorama">
+      <EditionLandscape key={scene + preview} scene={scene} preview={preview} />
+      <ScenePicker value={preview} onChange={setPreview} />
+      <figcaption className="living-caption">
+        <button type="button" aria-label="Previous landscape" onClick={() => setIndex((index + PRINTS.length - 1) % PRINTS.length)}>
+          <svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <span aria-live="polite">{label}</span>
+        <button type="button" aria-label="Next landscape" onClick={() => setIndex((index + 1) % PRINTS.length)}>
+          <svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </figcaption>
+    </figure>
   )
 }
 
-const at = (d, rise) => ({ '--d': `${d}s`, ...(rise ? { '--rise': rise } : {}) })
-const h2 = 'font-display text-[32px] leading-[1.06] tracking-[-0.01em] text-balance text-foreground sm:text-[48px]'
-
 export default function LandingPage() {
   const { login, signup, loginWithGoogle } = useAuth()
+  const reduceMotion = useStore(state => state.reducedMotion === 'reduce')
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -95,8 +94,8 @@ export default function LandingPage() {
 
   useEffect(() => {
     const pill = slideRef.current?.querySelector('[role="slider"]')
-    if (pill) return pullPage(pill, 'center')
-  }, [])
+    if (pill && !reduceMotion) return pullPage(pill, 'center')
+  }, [reduceMotion])
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -119,14 +118,15 @@ export default function LandingPage() {
   }, [])
 
   const scrollToAccess = () => {
-    accessRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const instant = reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    accessRef.current?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'center' })
     const input = accessRef.current?.querySelector('input[type="email"]')
     window.setTimeout(() => input?.focus(), 420)
   }
 
   const openAccessSweep = async () => {
     const pill = slideRef.current?.querySelector('[role="slider"]')
-    if (pill) {
+    if (pill && !reduceMotion) {
       const work = new Promise((leaned) => window.setTimeout(leaned, Math.min(SWEEP.gather, 750)))
       if (
         sweepPage({
@@ -177,193 +177,89 @@ export default function LandingPage() {
   const activeAsset = MARKET_PREVIEW[asset]
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <TickerBand to="#access" />
-      <Header transparentOverHero />
-
-      <main className="-mt-16 flex-1">
-        {/* ── Hero ── */}
-        <section className="relative overflow-hidden">
-          <div className={`${column} bg-background`}>
-            <div className="relative flex min-h-[max(560px,calc(100svh-var(--band,0px)))] flex-col items-center justify-center px-4 pt-28 pb-20 text-center sm:px-5 sm:pt-32 sm:pb-24">
-              <h1 className="font-display text-[46px] leading-[1.0] tracking-[-0.015em] text-balance text-foreground sm:text-[clamp(46px,7.2vw,104px)] sm:whitespace-nowrap">
-                <span className="enter -m-6 block p-6" style={at(0.4)}>
-                  India, through a clearer lens.
-                </span>
-              </h1>
-              <p className="enter mt-6 max-w-[42ch] text-lead leading-relaxed text-balance text-muted-foreground sm:text-[19px]" style={at(0.6, '12px')}>
-                News, markets, weather, and regional intelligence across 36 states and 16 languages.
-              </p>
-              <div ref={slideRef} className="enter mt-12 flex w-full justify-center" style={at(0.75, '12px')}>
-                <div data-sweep-keep="" className="-mx-20 -mt-8 -mb-28 box-content w-full max-w-sm rounded-[80px] px-20 pt-8 pb-28">
-                  <GlassSlideToConfirm size="xl" fill={false} pendingLabel="Opening" successLabel="Ready" onConfirm={openAccessSweep}>
-                    Slide to sign in
-                  </GlassSlideToConfirm>
-                </div>
+    <div className="relative flex min-h-dvh flex-col text-foreground">
+      <IndianCanvasBackdrop />
+      <Header />
+      <main className="relative z-10 flex-1">
+        <section className="edition-hero">
+          <Panorama />
+          <div className="edition-intro">
+            <div className="edition-label">भारत मॉनिटर</div>
+            <h1 className="edition-title">India, through <br /><em>a clearer lens.</em></h1>
+            <p>News, markets and weather from every state and union territory, in 16 languages.</p>
+            <div ref={slideRef} className="edition-slide">
+              <div data-sweep-keep="">
+                <GlassSlideToConfirm
+                  size="lg"
+                  fill={false}
+                  resetAfter={1600}
+                  hint={!reduceMotion}
+                  shimmer={!reduceMotion}
+                  pendingLabel="Opening"
+                  successLabel="Ready"
+                  onConfirm={openAccessSweep}
+                >
+                  Slide to sign in
+                </GlassSlideToConfirm>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ── Live Edition Showcase Tiles ── */}
-        <FrameSection id="preview" inner="px-6 py-20 sm:px-10 md:py-28">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {/* Lead full-width interactive preview tile with callout annotations */}
-            <article className="group/tile @container relative flex min-w-0 flex-col overflow-hidden rounded-[28px] bg-stage sm:col-span-2">
-              <div className="flex min-h-[360px] w-full flex-1 flex-col items-center justify-center gap-6 px-5 pt-14 pb-4 sm:min-h-[460px] sm:px-6 sm:pt-18">
-                <div
-                  className="relative flex w-full max-w-[540px] justify-center overflow-hidden rounded-3xl px-4 py-8 sm:px-6 sm:py-10"
-                  style={{ background: 'linear-gradient(155deg, #0a84ff 0 28%, #5e5ce6 28% 58%, #f97316 58% 82%, #138808 82%)' }}
-                >
-                  <div aria-hidden className="absolute inset-0">
-                    <span className="absolute -top-12 left-[6%] size-40 rounded-full bg-[#ffd60a]" />
-                    <span className="absolute top-[38%] right-[6%] size-48 rounded-full bg-[#30d158]" />
-                    <span className="absolute -bottom-14 left-[28%] size-44 rounded-full bg-white" />
-                  </div>
-                  <div className="relative grid w-full max-w-[380px] gap-3">
-                    <GlassCard className="p-4 sm:p-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold tracking-wide uppercase opacity-65">Your daily briefing</span>
-                        <span className="font-mono text-[11px] opacity-65">IST LIVE</span>
-                      </div>
-                      <p className="mt-2 text-[19px] leading-tight font-semibold tracking-[-0.02em]">
-                        {preview === 'today' ? 'The stories behind the headlines.' : 'Step back. See the bigger picture.'}
-                      </p>
-                      <p className="mt-1.5 text-[13px] opacity-75">
-                        {preview === 'today'
-                          ? 'National reporting, state-by-state feeds, and verified regional signals.'
-                          : 'Track weekly momentum across Sensex, monsoon systems, and policy updates.'}
-                      </p>
-                    </GlassCard>
-                  </div>
+        <FrameSection id="preview" inner="edition-preview">
+          <div className="edition-samples">
+            <div className="edition-sample">
+              <EditionLandscape scene="/news" />
+              <GlassCard tint={0.85} className="w-full max-w-sm rounded-3xl p-5">
+                <div className="mb-4 text-sm font-medium">Your briefing</div>
+                <p className="mb-5 text-xl font-medium leading-tight">
+                  {preview === 'today' ? 'Headlines from your state and across India.' : 'The week in policy, markets and weather.'}
+                </p>
+                <GlassTabs aria-label="Preview period" value={preview} onValueChange={setPreview}
+                  options={[{ value: 'today', label: 'Today' }, { value: 'week', label: 'This week' }]} />
+              </GlassCard>
+            </div>
+            <div className="edition-sample">
+              <EditionLandscape scene="/economy" />
+              <GlassCard tint={0.85} className="w-full max-w-sm rounded-3xl p-5">
+                <div className="text-sm font-medium">Markets · Sample data</div>
+                <div className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
+                  <NumberFlow value={activeAsset.val} locales="en-IN" />
+                  <span className="ml-1.5 text-base">{activeAsset.unit}</span>
                 </div>
-                <GlassTabs
-                  aria-label="Preview period"
-                  value={preview}
-                  onValueChange={setPreview}
-                  options={[
-                    { value: 'today', label: 'Today' },
-                    { value: 'week', label: 'This week' },
-                  ]}
-                />
-              </div>
-              <PreviewAnnotations />
-              <a href="#access" className="group/link relative flex items-end justify-between gap-6 px-7 pt-4 pb-6">
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[19px] leading-tight font-semibold tracking-[-0.02em] text-foreground">National Intelligence Frame</span>
-                  <span className="max-w-[44ch] text-body-sm leading-snug text-muted-foreground">
-                    Live regional news, incident telemetry, and 16-language instant translation in one calm shell.
-                  </span>
-                </span>
-              </a>
-            </article>
-
-            {/* Markets tile */}
-            <article className="relative flex min-w-0 flex-col overflow-hidden rounded-[28px] bg-stage">
-              <div className="flex min-h-[300px] w-full flex-1 flex-col items-center justify-center gap-7 px-5 pt-12 pb-6 sm:min-h-[380px]">
-                <div className="text-center">
-                  <p className="text-5xl font-semibold tracking-tight text-foreground tabular-nums">
-                    <NumberFlow value={activeAsset.val} locales="en-IN" />
-                    <span className="ml-1.5 text-xl font-medium text-muted-foreground">{activeAsset.unit}</span>
-                  </p>
-                  <p className="mt-2 text-body-sm text-muted-foreground">{activeAsset.sub}</p>
-                </div>
-                <GlassTabs
-                  aria-label="Market benchmark"
-                  value={asset}
-                  onValueChange={setAsset}
-                  options={[
-                    { value: 'sensex', label: 'Sensex' },
-                    { value: 'nifty', label: 'Nifty 50' },
-                    { value: 'inr', label: 'USD/INR' },
-                  ]}
-                />
-              </div>
-              <div className="px-7 pt-2 pb-6">
-                <p className="text-[19px] leading-tight font-semibold tracking-[-0.02em] text-foreground">Markets &amp; Macro</p>
-                <p className="mt-1 text-body-sm text-muted-foreground">Sensex, Nifty, global benchmarks, commodities, and rupee cross rates.</p>
-              </div>
-            </article>
-
-            {/* Weather tile */}
-            <article className="relative flex min-w-0 flex-col overflow-hidden rounded-[28px] bg-stage">
-              <div className="flex min-h-[300px] w-full flex-1 items-center justify-center px-5 pt-12 pb-6 sm:min-h-[380px]">
-                <div
-                  className="relative flex w-full max-w-sm justify-center overflow-hidden rounded-3xl px-4 py-8"
-                  style={{ background: 'linear-gradient(155deg, #0a84ff 0 32%, #0d9488 32% 66%, #ff9f0a 66%)' }}
-                >
-                  <div aria-hidden className="absolute inset-0">
-                    <span className="absolute -top-8 left-[10%] size-28 rounded-full bg-[#ffd60a]" />
-                    <span className="absolute right-[8%] bottom-[-20px] size-36 rounded-full bg-[#30d158]" />
-                  </div>
-                  <div className="relative grid w-full grid-cols-2 gap-3">
-                    <GlassCard className="p-3.5">
-                      <p className="text-[10px] font-semibold uppercase opacity-65">New Delhi</p>
-                      <p className="mt-2 text-[28px] leading-none font-semibold tabular-nums">26°C</p>
-                      <p className="mt-1 text-[11px] opacity-75">Clear · 48% RH</p>
-                    </GlassCard>
-                    <GlassCard className="p-3.5">
-                      <p className="text-[10px] font-semibold uppercase opacity-65">Bengaluru</p>
-                      <p className="mt-2 text-[28px] leading-none font-semibold tabular-nums">22°C</p>
-                      <p className="mt-1 text-[11px] opacity-75">Showers · 24 km/h</p>
-                    </GlassCard>
-                  </div>
-                </div>
-              </div>
-              <div className="px-7 pt-2 pb-6">
-                <p className="text-[19px] leading-tight font-semibold tracking-[-0.02em] text-foreground">All-India Weather</p>
-                <p className="mt-1 text-body-sm text-muted-foreground">Live IMD advisories, temperatures, wind speeds, and 7-day state forecasts.</p>
-              </div>
-            </article>
+                <p className="mb-4 text-sm">{activeAsset.sub}</p>
+                <GlassTabs aria-label="Market benchmark" value={asset} onValueChange={setAsset}
+                  options={[{ value: 'sensex', label: 'Sensex' }, { value: 'nifty', label: 'Nifty 50' }, { value: 'inr', label: 'USD/INR' }]} />
+              </GlassCard>
+            </div>
           </div>
-        </FrameSection>
-
-        {/* ── Coverage ── */}
-        <FrameSection id="coverage" inner="px-6 pt-24 pb-32 sm:pt-28 md:pb-40">
-          <p className="mx-auto max-w-[30ch] text-center font-display text-[26px] leading-[1.18] tracking-[-0.01em] text-balance sm:text-[36px]">
-            <span className="text-foreground">One place. Many perspectives.</span>{' '}
-            <span className="text-muted-foreground">Every desk brings verified Indian data and context into one calm view.</span>
-          </p>
-          <ul className="mx-auto mt-10 flex max-w-[52rem] flex-wrap justify-center gap-x-5 gap-y-2 text-body text-muted-foreground">
-            {DESK_ROUTES.map((d) => (
-              <li key={d.to}>
-                <a href="#access" className="transition-colors duration-150 hover:text-foreground">
-                  {d.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </FrameSection>
-
-        {/* ── Facts ── */}
-        <FrameSection inner="px-6 py-28 sm:px-10 md:py-40">
-          <h2 className={`${h2} mx-auto max-w-[20ch] text-center`}>Built to stay out of your way</h2>
-          <div className="mt-16 grid gap-14 md:mt-24 md:grid-cols-3 md:gap-8">
-            {FACTS.map((item) => (
-              <div key={item.fig} className="flex flex-col items-center text-center">
-                <p className="font-mono text-caption text-muted-foreground">{item.fig}</p>
-                <p className="mt-6 text-[64px] leading-none font-semibold tracking-[-0.05em] text-foreground tabular-nums sm:text-[80px]">{item.stat}</p>
-                <p className="mt-4 text-lead font-medium tracking-[-0.01em] text-foreground">{item.title}</p>
-                <p className="mt-3 max-w-[32ch] text-body leading-relaxed text-pretty text-muted-foreground">{item.body}</p>
-              </div>
+          <div id="coverage">
+            <div className="edition-label">Coverage</div>
+            <h2 className="edition-title">Explore the desks</h2>
+            {DESK_ROUTES.map((desk) => (
+              <a key={desk.to} className="edition-desk" href="#access">
+                <strong>{desk.label}</strong>
+                <span>{desk.desc}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             ))}
           </div>
         </FrameSection>
 
         {/* ── Access / Sign-in Inset Panel ── */}
-        <FrameSection id="access" className="scroll-mt-16" inner="p-2 sm:p-3">
+        <FrameSection id="access" className="scroll-mt-16" inner="edition-access">
           <div
             ref={accessRef}
-            className="rounded-[28px] bg-[linear-gradient(to_bottom,var(--background),var(--muted)_420px)] px-6 pt-20 pb-14 sm:px-12 md:pt-24 md:pb-16"
+            className="py-12 md:py-20"
           >
             <div className="mx-auto grid max-w-[960px] gap-10 md:grid-cols-[1fr_1.1fr] md:items-start">
               <div className="flex flex-col gap-4">
-                <p className="font-mono text-caption text-muted-foreground">ACCESS YOUR WORKSPACE</p>
-                <h2 className="font-display text-[32px] leading-[1.06] tracking-[-0.01em] text-foreground sm:text-[42px]">
-                  {mode === 'login' ? 'Stay close to what matters.' : 'Create your monitor account.'}
+                <p className="edition-label">Bharat Monitor</p>
+                <h2 className="edition-title">
+                  {mode === 'login' ? 'Welcome back.' : 'Create your monitor account.'}
                 </h2>
                 <p className="max-w-[38ch] text-body text-muted-foreground">
-                  Sign in with Google or email to unlock the live incident map, personalized AI briefings, and 36-state feeds.
+                  Sign in with Google or email to unlock the live incident map, personalized AI briefings, and regional news.
                 </p>
                 <div className="pt-2">
                   <GlassButton size="lg" className="w-full sm:w-auto" onClick={loginWithGoogle} id="landing-google-btn" icon={<GoogleIcon />} iconPosition="start">
@@ -468,8 +364,10 @@ export default function LandingPage() {
         </FrameSection>
       </main>
 
-      <SiteFooter authenticated={false} />
-      <GlassToaster title="Bharat Monitor" />
+      <div className="relative z-10">
+        <SiteFooter authenticated={false} />
+      </div>
+      <GlassToaster gather={!reduceMotion} title="Bharat Monitor" />
     </div>
   )
 }

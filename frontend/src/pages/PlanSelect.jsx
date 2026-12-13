@@ -1,3 +1,4 @@
+import EditionLandscape from '../components/EditionLandscape'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GlassButton } from '../components/liquid-glass/glass-button'
@@ -99,24 +100,18 @@ export default function PlanSelect() {
           </Button>
         </header>
 
-        <main className="px-5 py-12 sm:px-8 sm:py-16">
-          <div className="mx-auto max-w-4xl">
-            <div className="mb-10 text-center">
-              <div className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
-                Access Setup
-              </div>
-              <h1 className="mt-2 font-display text-[clamp(2rem,1.5rem+2vw,3rem)] leading-[1.06] tracking-[-0.03em] text-foreground">
-                Choose your workspace tier
-              </h1>
-              <p className="mx-auto mt-3 max-w-[48ch] text-body text-muted-foreground">
-                Welcome{user?.name ? `, ${user.name.split(' ')[0]}` : ''}. Pick how AI intelligence
-                is powered inside your Bharat Monitor feed.
-              </p>
+        <main>
+          <div className="edition-mast">
+            <EditionLandscape scene="/education" format="strip" />
+            <div className="edition-heading">
+              <h1 className="edition-title">Choose your plan</h1>
+              <p>Welcome{user?.name ? ', ' + user.name.split(' ')[0] : ''}. Choose how to power your AI briefings.</p>
             </div>
-
+          </div>
+          <div className="mx-auto max-w-5xl px-4 py-8">
             <div className="rounded-[28px] bg-stage p-5 sm:p-8">
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 sm:p-7">
+                <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-surface p-4 sm:p-7">
                   <div>
                     <div className="mb-4 flex items-center justify-between">
                       <span className="font-display text-2xl font-medium text-foreground">
@@ -139,7 +134,7 @@ export default function PlanSelect() {
 
                     <ul className="mt-6 space-y-2.5 border-t border-border pt-5 text-body-sm text-muted-foreground">
                       <li>Live news across 40+ national &amp; state sources</li>
-                      <li>Real-time weather, markets &amp; cricket telemetry</li>
+                      <li>Live weather, markets &amp; cricket scores</li>
                       <li>Browser-local API key AI insights (zero key uploads)</li>
                       <li>Multi-language translation across Indian languages</li>
                     </ul>
@@ -149,7 +144,7 @@ export default function PlanSelect() {
                         <div className="font-mono text-micro uppercase tracking-[0.06em] text-muted-foreground">
                           Select AI Provider
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 gap-2 min-[375px]:grid-cols-3">
                           {PROVIDERS.map((p) => (
                             <button
                               key={p.id}
@@ -159,7 +154,7 @@ export default function PlanSelect() {
                                 setApiKey('')
                                 setKeyError('')
                               }}
-                              className={`rounded-xl border px-3 py-2 font-mono text-micro font-medium transition-colors ${
+                              className={`rounded-xl border px-1 py-2 font-medium text-micro font-medium transition-colors ${
                                 provider === p.id
                                   ? 'border-foreground bg-foreground text-background'
                                   : 'border-border bg-background text-muted-foreground hover:text-foreground'
@@ -186,6 +181,7 @@ export default function PlanSelect() {
 
                         <input
                           type="password"
+                          aria-label="API key"
                           placeholder={currentProvider?.placeholder}
                           value={apiKey}
                           onChange={(e) => {
@@ -225,7 +221,7 @@ export default function PlanSelect() {
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-foreground/25 bg-surface p-6 sm:p-7">
+                <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-foreground/25 bg-surface p-4 sm:p-7">
                   <div>
                     <div className="mb-4 flex items-center justify-between">
                       <span className="font-display text-2xl font-medium text-foreground">VIP</span>
@@ -248,7 +244,7 @@ export default function PlanSelect() {
                       <li>Automatic category briefings every 30 minutes</li>
                       <li>AI-detected sentiment tags across 8 desks</li>
                       <li>Realtime hashtag extraction &amp; incident summaries</li>
-                      <li>Full access to all desks, maps &amp; telemetry</li>
+                      <li>All desks, maps &amp; live updates</li>
                     </ul>
                   </div>
 

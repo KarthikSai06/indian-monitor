@@ -1,13 +1,53 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GlassButton } from '../components/liquid-glass/glass-button'
+import {
+  AshokaChakraMotif,
+  JaaliLatticeLayer,
+  KhadiTricolorBar,
+  LotusMedallion,
+  TricolorTriad,
+} from '../components/IndianMotifs'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAuth } from '../context/auth-context'
+import useStore from '../store/useStore'
+
+const HOME_STATE_CHOICES = [
+  'Andhra Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu & Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Tamil Nadu',
+  'Telangana',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+]
 
 export default function Profile() {
   const { user, logout, updateProfile, changePassword } = useAuth()
+  const { homeState, setHomeState, setSelectedMapState, bookmarks } = useStore()
   const navigate = useNavigate()
+  const configuredProvider = localStorage.getItem('ai_provider') || 'gemini'
+  const configuredModel = localStorage.getItem('ai_model') || 'Auto'
+  const hasAiKey = Boolean(localStorage.getItem('ai_key') || localStorage.getItem('gemini_key'))
 
   const [editingName, setEditingName] = useState(false)
   const [newName, setNewName] = useState(user?.name || '')
@@ -97,8 +137,11 @@ export default function Profile() {
           </div>
         ) : null}
 
-        <div className="overflow-hidden rounded-[24px] border border-border bg-surface p-6 sm:p-8">
-          <div className="mb-6 flex flex-wrap items-center gap-4 border-b border-border pb-6">
+        <div className="relative overflow-hidden rounded-[26px] border border-border-strong bg-surface/92 p-6 backdrop-blur-xl sm:p-8">
+          <JaaliLatticeLayer className="opacity-[0.035] dark:opacity-[0.05]" />
+          <AshokaChakraMotif className="pointer-events-none absolute -top-12 -right-12 size-44 text-foreground opacity-[0.04] dark:opacity-[0.06]" />
+          <KhadiTricolorBar className="pointer-events-none absolute top-0 right-0 left-0" />
+          <div className="relative z-10 mb-6 flex flex-wrap items-center gap-4 border-b border-border pb-6">
             <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-stage font-display text-xl font-medium text-foreground">
               {user.avatar ? (
                 <img src={user.avatar} alt="" className="size-full object-cover" />
@@ -147,9 +190,13 @@ export default function Profile() {
                     </button>
                   </div>
                   <p className="mt-0.5 text-body-sm text-muted-foreground">{user.email}</p>
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Badge variant={user.tier === 'vip' ? 'new' : 'outline'} size="sm">
                       {user.tier === 'vip' ? 'VIP Member' : 'Standard Member'}
+                    </Badge>
+                    <Badge variant="outline" size="sm" className="gap-1.5">
+                      <TricolorTriad />
+                      <span>{homeState || 'Delhi'} Desk</span>
                     </Badge>
                   </div>
                 </>
@@ -157,7 +204,62 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="space-y-6">
+          <div className="relative z-10 space-y-6">
+            <div>
+              <div className="mb-3 flex items-center gap-2 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                <LotusMedallion className="size-3.5 text-foreground/75" />
+                <span>Personal Desk Preferences</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-border bg-background/60 p-4">
+                  <label
+                    htmlFor="profile-home-state"
+                    className="block font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground"
+                  >
+                    Home State / UT
+                  </label>
+                  <select
+                    id="profile-home-state"
+                    value={homeState || 'Delhi'}
+                    onChange={(e) => {
+                      setHomeState(e.target.value)
+                      setSelectedMapState('')
+                      setMsg({ text: `Home state updated to ${e.target.value}.`, type: 'success' })
+                    }}
+                    className="mt-2 h-9 w-full rounded-xl border border-border bg-surface px-3 text-caption font-medium text-foreground focus:border-foreground focus:outline-none"
+                  >
+                    {HOME_STATE_CHOICES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-border bg-background/60 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+                      Saved Bookmarks
+                    </span>
+                    <Badge variant="outline" size="sm">
+                      {bookmarks.length}
+                    </Badge>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      AI: {hasAiKey ? `${configuredProvider} (${configuredModel})` : 'Keyless mode'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent('bm-open-search', { detail: { tab: 'saved' } }))}
+                      className="press rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[10px] font-medium text-foreground hover:border-border-strong"
+                    >
+                      View saved →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div>
               <div className="mb-3 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
                 Account Details

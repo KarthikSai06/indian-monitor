@@ -1,6 +1,10 @@
+import ScenePicker from '../components/ScenePicker'
+import EditionLandscape from '../components/EditionLandscape'
+import NumberFlow from '@number-flow/react'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LotusMedallion } from '../components/IndianMotifs'
 import { GlassButton } from '../components/liquid-glass/glass-button'
 import {
   GlassDialog,
@@ -11,7 +15,7 @@ import {
   GlassDialogTitle,
 } from '../components/liquid-glass/glass-dialog'
 import { Badge } from '../components/ui/badge'
-import { fetchHolidays, translateBatch } from '../lib/api'
+import { fetchHolidays, fetchNews, translateBatch } from '../lib/api'
 import useStore from '../store/useStore'
 
 const FESTIVALS = [
@@ -19,7 +23,6 @@ const FESTIVALS = [
     state: 'Karnataka',
     festival: 'Mysuru Dasara',
     month: 'Oct',
-    emoji: '🐘',
     color: '#FF6600',
     desc: 'Grand 10-day celebration with the iconic elephant procession through Mysuru streets.',
     fullDesc:
@@ -47,7 +50,6 @@ const FESTIVALS = [
     state: 'Kerala',
     festival: 'Onam',
     month: 'Aug',
-    emoji: '🛶',
     color: '#22c55e',
     desc: 'Harvest festival with Vallam Kali boat race, pookalam flower art, and Onasadya feast.',
     fullDesc:
@@ -75,7 +77,6 @@ const FESTIVALS = [
     state: 'West Bengal',
     festival: 'Durga Puja',
     month: 'Oct',
-    emoji: '🪔',
     color: '#e74c3c',
     desc: 'Grand pandals, dhunuchi dance, and immersion procession honoring Goddess Durga.',
     fullDesc:
@@ -103,7 +104,6 @@ const FESTIVALS = [
     state: 'Tamil Nadu',
     festival: 'Pongal',
     month: 'Jan',
-    emoji: '🍚',
     color: '#f39c12',
     desc: 'Four-day harvest festival with boiling rice, Jallikattu bull-taming, and kolam art.',
     fullDesc:
@@ -131,7 +131,6 @@ const FESTIVALS = [
     state: 'Rajasthan',
     festival: 'Pushkar Camel Fair',
     month: 'Nov',
-    emoji: '🐫',
     color: '#e67e22',
     desc: "World's largest camel fair with folk performances, races, and desert celebrations.",
     fullDesc:
@@ -159,7 +158,6 @@ const FESTIVALS = [
     state: 'Punjab',
     festival: 'Baisakhi',
     month: 'Apr',
-    emoji: '💃',
     color: '#f1c40f',
     desc: 'Harvest festival marking Punjabi New Year with Bhangra, fairs, and langar.',
     fullDesc:
@@ -187,7 +185,6 @@ const FESTIVALS = [
     state: 'Gujarat',
     festival: 'Navratri',
     month: 'Oct',
-    emoji: '🎶',
     color: '#9b59b6',
     desc: 'Nine nights of Garba and Dandiya Raas dance celebrating Goddess Durga.',
     fullDesc:
@@ -215,7 +212,6 @@ const FESTIVALS = [
     state: 'Maharashtra',
     festival: 'Ganesh Chaturthi',
     month: 'Sep',
-    emoji: '🐘',
     color: '#e74c3c',
     desc: 'Grand Ganpati celebrations with massive idols, processions, and visarjan.',
     fullDesc:
@@ -243,7 +239,6 @@ const FESTIVALS = [
     state: 'Bihar',
     festival: 'Chhath Puja',
     month: 'Nov',
-    emoji: '🌅',
     color: '#FF9933',
     desc: 'Ancient Vedic worship of Sun God at river ghats with fasting and offerings.',
     fullDesc:
@@ -271,7 +266,6 @@ const FESTIVALS = [
     state: 'Odisha',
     festival: 'Rath Yatra',
     month: 'Jul',
-    emoji: '🛕',
     color: '#3498db',
     desc: "Lord Jagannath's chariot festival in Puri with massive wooden chariots.",
     fullDesc:
@@ -299,7 +293,6 @@ const FESTIVALS = [
     state: 'Nagaland',
     festival: 'Hornbill Festival',
     month: 'Dec',
-    emoji: '🦅',
     color: '#d63031',
     desc: '"Festival of Festivals" showcasing all 17 Naga tribes\' traditions at Kisama.',
     fullDesc:
@@ -327,7 +320,6 @@ const FESTIVALS = [
     state: 'Assam',
     festival: 'Bihu',
     month: 'Apr',
-    emoji: '🌾',
     color: '#2ecc71',
     desc: 'Three Bihus celebrate harvest with Bihu dance, husori songs, and petha fights.',
     fullDesc:
@@ -355,7 +347,6 @@ const FESTIVALS = [
     state: 'Uttar Pradesh',
     festival: 'Holi (Braj)',
     month: 'Mar',
-    emoji: '🎨',
     color: '#e91e63',
     desc: 'Legendary Lathmar Holi in Barsana with colors, flowers, and ancient traditions.',
     fullDesc:
@@ -383,7 +374,6 @@ const FESTIVALS = [
     state: 'Himachal Pradesh',
     festival: 'Kullu Dussehra',
     month: 'Oct',
-    emoji: '⛰️',
     color: '#0984e3',
     desc: 'Unique week-long Dussehra with 200+ deities parading through Kullu Valley.',
     fullDesc:
@@ -411,7 +401,6 @@ const FESTIVALS = [
     state: 'Goa',
     festival: 'Shigmo',
     month: 'Mar',
-    emoji: '🎭',
     color: '#1abc9c',
     desc: 'Spring festival with colorful float parades, folk dances, and music.',
     fullDesc:
@@ -435,9 +424,147 @@ const FESTIVALS = [
       'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Shigmo_Float_Parade_Panaji.jpg/1280px-Shigmo_Float_Parade_Panaji.jpg',
     ],
   },
+  {
+    state: 'Telangana',
+    festival: 'Bathukamma',
+    month: 'Oct',
+    color: '#e84393',
+    desc: 'Vibrant floral festival of Telangana celebrated with stacked seasonal blossoms and folk songs.',
+    fullDesc:
+      "Bathukamma is Telangana's iconic floral festival honoring Goddess Gauri as the patron of womanhood and fertility. Women craft seven-tiered concentric flower arrangements (gopuram-shaped) using vibrant wild blossoms like Gunuka and Tangedu, dancing and singing traditional Bathukamma songs around them in the evenings.",
+    traditions: [
+      'Stacking Gunuka & Tangedu blossoms in concentric tiers',
+      'Evening circular folk dance & clapping songs',
+      'Saddula Bathukamma grand finale on Ashtami',
+      'Respectful immersion of flower arrangements in ponds',
+    ],
+    highlights: [
+      'Official State Festival of Telangana',
+      'Uses medicinal wild blooms to purify local water bodies',
+      'Nine days of community songs across Hyderabad & Warangal',
+    ],
+    images: [],
+  },
+  {
+    state: 'Ladakh',
+    festival: 'Hemis Festival',
+    month: 'Jul',
+    color: '#0284c7',
+    desc: 'Sacred Himalayan masked Cham dances and monastic pageantry at Hemis Monastery.',
+    fullDesc:
+      'Held every summer in the courtyard of the historic Hemis Monastery in Ladakh, the two-day Hemis Tsechu celebrates the birth anniversary of Guru Padmasambhava (Guru Rinpoche). Monks adorned in vibrant silk brocades and papier-mache masks perform sacred Cham ritual dances to the thunderous beat of long horns and cymbals.',
+    traditions: [
+      'Masked Cham sacred monastery dances',
+      'Unfurling of giant silk Thangka scroll',
+      'Monastic long-horn Dungchen & cymbal music',
+      'Ladakhi artisan crafts fair outside monastery walls',
+    ],
+    highlights: [
+      'Largest Buddhist monastic gathering in Ladakh',
+      'Giant 2-storey embroidered Thangka displayed once every 12 years',
+      'Set at 3,600 meters elevation in the Himalayas',
+    ],
+    images: [],
+  },
+  {
+    state: 'Pan-India',
+    festival: 'Diwali (Deepavali)',
+    month: 'Nov',
+    color: '#f59e0b',
+    desc: 'Festival of Lights illuminating homes, ghats, and markets across every state in India.',
+    fullDesc:
+      'Diwali, the Festival of Lights, is celebrated over five days across India with earthen diyas, intricate doorstep rangoli, family feasts, and temple illuminations. From Ayodhya Deepotsav along the Saryu riverbanks to Golden Temple Bandi Chhor Divas in Amritsar and Kali Puja in Kolkata, every region adds its own radiant customs.',
+    traditions: [
+      'Lighting clay diyas & sky lanterns',
+      'Intricate rangoli & marigold torans at entrances',
+      'Lakshmi-Ganesha evening Puja',
+      'Sharing mithai & festive gifts with neighbors',
+    ],
+    highlights: [
+      'Celebrated nationwide across diverse regional traditions',
+      'UNESCO Intangible Cultural Heritage of Humanity',
+      'Ayodhya Deepotsav sets world records with 20+ lakh diyas',
+    ],
+    images: [],
+  },
 ]
 
-function FestivalDetail({ f, onClose }) {
+const STATE_REGION = {
+  'Tamil Nadu': 'South',
+  Kerala: 'South',
+  Karnataka: 'South',
+  Telangana: 'South',
+  'Andhra Pradesh': 'South',
+  Punjab: 'North',
+  'Uttar Pradesh': 'North',
+  'Himachal Pradesh': 'North',
+  Ladakh: 'North',
+  Rajasthan: 'West',
+  Gujarat: 'West',
+  Maharashtra: 'West',
+  Goa: 'West',
+  'West Bengal': 'East',
+  Bihar: 'East',
+  Odisha: 'East',
+  Nagaland: 'Northeast',
+  Assam: 'Northeast',
+  'Pan-India': 'Pan-India',
+}
+
+const REGION_TABS = ['All', 'North', 'South', 'East', 'West', 'Northeast', 'Pan-India']
+const FESTIVAL_MONTHS = ['All', 'Jan', 'Feb', 'Mar', 'Apr', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function downloadHolidayIcs(holiday) {
+  if (!holiday?.date || !holiday?.name) return
+  const cleanDate = holiday.date.replace(/-/g, '')
+  const nextDateObj = new Date(`${holiday.date}T00:00:00Z`)
+  nextDateObj.setUTCDate(nextDateObj.getUTCDate() + 1)
+  const endDate = nextDateObj.toISOString().slice(0, 10).replace(/-/g, '')
+  const uid = `${cleanDate}-${holiday.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@bharatmonitor.in`
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Bharat Monitor//Indian Holidays//EN',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTART;VALUE=DATE:${cleanDate}`,
+    `DTEND;VALUE=DATE:${endDate}`,
+    `SUMMARY:${holiday.name} (India Holiday)`,
+    'DESCRIPTION:Synced from Bharat Monitor Cultural Calendar',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n')
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function Rangoli({ festival }) {
+  const petals = 6 + (festival.state.length % 4) * 2
+  return (
+    <svg viewBox="-28 -28 56 56" aria-hidden="true" className="edition-rangoli" style={{ '--petal': festival.color }}>
+      <circle r="26" fill="var(--background)" stroke="currentColor" strokeWidth=".6" />
+      {Array.from({length: petals}, (_, i) => (
+        <g key={i} transform={'rotate(' + i * 360 / petals + ')'}>
+          <path d="M0-4Q-11-12 0-21Q11-12 0-4" fill="currentColor" />
+          <path d="M0-7Q-4-12 0-17Q4-12 0-7" fill="var(--background)" />
+          <circle cy="-23" r="1.5" fill="var(--edition-link)" />
+          <path transform={'rotate(' + 180 / petals + ')'} d="M0-11Q-5-16 0-19Q5-16 0-11" fill="var(--edition-link)" />
+        </g>
+      ))}
+      <circle r="6" fill="var(--edition-link)" stroke="var(--background)" />
+      <circle r="3" fill="#ffc167"/>
+    </svg>
+  )
+}
+
+function FestivalDetail({ f, onClose, saved, onToggleBookmark }) {
   return (
     <GlassDialog
       open
@@ -445,16 +572,44 @@ function FestivalDetail({ f, onClose }) {
         if (!next) onClose()
       }}
     >
-      <GlassDialogContent>
-        <GlassDialogTitle>{f.festival}</GlassDialogTitle>
+      <GlassDialogContent
+        tint={0.97}
+        blur={24}
+        dim={0.55}
+        optics={{ frostMix: 1, frostEdge: 1, bendDepth: 0 }}
+        className="max-w-2xl"
+      >
+        <GlassDialogTitle className="flex items-center gap-2.5">
+          <Rangoli festival={f} />
+          <span>{f.festival}</span>
+        </GlassDialogTitle>
         <GlassDialogDescription>
-          {f.state} · {f.month}
+          {f.state} · {STATE_REGION[f.state] || 'India'} · {f.month}
         </GlassDialogDescription>
-        <div className="min-h-0 space-y-5 overflow-y-auto text-body-sm text-muted-foreground">
+        <div className="min-h-0 max-h-[60vh] space-y-5 overflow-y-auto pr-1 text-body-sm text-muted-foreground">
+          {f.images?.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {f.images.slice(0, 2).map((src, idx) => (
+                <img
+                  key={idx}
+                  src={src}
+                  alt={f.festival}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                  className="aspect-[16/10] w-full rounded-xl border border-border bg-stage object-cover"
+                />
+              ))}
+            </div>
+          ) : null}
+
           <p className="leading-relaxed text-foreground">{f.fullDesc}</p>
+
           <div>
             <h3 className="mb-2 font-mono text-micro uppercase tracking-[0.08em] text-foreground">
-              Traditions &amp; celebrations
+              Traditions &amp; Celebrations
             </h3>
             <ul className="grid list-disc gap-2 pl-5">
               {f.traditions.map((item) => (
@@ -464,7 +619,7 @@ function FestivalDetail({ f, onClose }) {
           </div>
           <div>
             <h3 className="mb-2 font-mono text-micro uppercase tracking-[0.08em] text-foreground">
-              Highlights
+              Cultural Highlights
             </h3>
             <ul className="grid list-disc gap-2 pl-5">
               {f.highlights.map((item) => (
@@ -473,7 +628,10 @@ function FestivalDetail({ f, onClose }) {
             </ul>
           </div>
         </div>
-        <GlassDialogFooter>
+        <GlassDialogFooter className="flex flex-wrap justify-between gap-2">
+          <GlassButton material="clear" size="sm" onClick={onToggleBookmark}>
+            {saved ? 'Saved in Bookmarks ✓' : 'Bookmark Festival ☆'}
+          </GlassButton>
           <GlassDialogClose variant="solid" onClick={onClose}>
             Done
           </GlassDialogClose>
@@ -483,7 +641,8 @@ function FestivalDetail({ f, onClose }) {
   )
 }
 
-function FestivalCard({ f, onClick }) {
+function FestivalCard({ f, saved, onToggleBookmark, onClick }) {
+  const region = STATE_REGION[f.state] || 'India'
   return (
     <div
       role="button"
@@ -496,44 +655,66 @@ function FestivalCard({ f, onClick }) {
         }
       }}
       onClick={onClick}
-      className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-border bg-surface p-5 text-left transition-colors hover:border-foreground/30 hover:bg-accent/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
+      className="edition-festival press group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface/92 p-5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:bg-surface hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
     >
-      <div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 -right-10 size-24 rounded-full blur-2xl opacity-15 transition-opacity group-hover:opacity-30"
+        style={{ backgroundColor: f.color }}
+      />
+      <div className="relative">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="outline" size="sm">
-            {f.state}
-          </Badge>
-          <span className="font-mono text-micro text-muted-foreground">{f.month}</span>
+          <div className="flex items-center gap-1.5">
+            <Badge variant="outline" size="sm">
+              {f.state}
+            </Badge>
+            <span className="font-mono text-[10px] text-muted-foreground">{region}</span>
+          </div>
+          <span className="rounded-full bg-stage px-2 py-0.5 font-mono text-[10px] text-foreground">
+            {f.month}
+          </span>
         </div>
 
         <div className="mb-2.5 flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-stage text-xl">
-            {f.emoji}
-          </div>
+          <Rangoli festival={f} />
           <h3 className="font-display text-lg font-medium leading-tight tracking-tight text-foreground">
             {f.festival}
           </h3>
         </div>
 
-        <p className="line-clamp-2 text-caption leading-relaxed text-muted-foreground">{f.desc}</p>
+        <p className="line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">{f.desc}</p>
       </div>
 
-      <div className="mt-4 font-mono text-micro font-medium text-foreground underline decoration-border underline-offset-4 transition-colors group-hover:decoration-foreground">
-        Explore traditions →
+      <div className="relative mt-4 flex items-center justify-between border-t border-border/70 pt-3">
+        <span className="font-mono text-micro font-medium text-foreground underline decoration-border underline-offset-4 transition-colors group-hover:decoration-foreground">
+          Explore traditions →
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleBookmark()
+          }}
+          className="rounded-md border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+          aria-label={saved ? 'Remove bookmark' : 'Bookmark festival'}
+        >
+          {saved ? 'Saved ★' : 'Save ☆'}
+        </button>
       </div>
     </div>
   )
 }
 
-const FESTIVAL_MONTHS = ['All', 'Jan', 'Feb', 'Mar', 'Apr', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 export default function Festivals() {
+  const [preview, setPreview] = useState('')
   const [festivalSearch, setFestivalSearch] = useState('')
+  const [regionFilter, setRegionFilter] = useState('All')
   const [monthFilter, setMonthFilter] = useState('All')
+  const [showAllHolidays, setShowAllHolidays] = useState(false)
   const [showAllFestivals, setShowAllFestivals] = useState(false)
   const [selectedFestival, setSelectedFestival] = useState(null)
   const { t } = useTranslation()
-  const { language, toggleBookmark, isBookmarked } = useStore()
+  const { language, homeState, toggleBookmark, isBookmarked } = useStore()
   const [translatedFestivals, setTranslatedFestivals] = useState({})
   const [isTranslating, setIsTranslating] = useState(false)
 
@@ -541,6 +722,12 @@ export default function Festivals() {
     queryKey: ['in-holidays'],
     queryFn: fetchHolidays,
     staleTime: 6 * 60 * 60 * 1000,
+  })
+
+  const { data: cultureNews } = useQuery({
+    queryKey: ['culture-heritage-wire'],
+    queryFn: () => fetchNews('all', 1, 'festival'),
+    staleTime: 10 * 60 * 1000,
   })
 
   const handleTranslateAll = async () => {
@@ -567,90 +754,196 @@ export default function Festivals() {
 
   const filteredFestivals = useMemo(() => {
     let ff = FESTIVALS
+    if (regionFilter !== 'All') {
+      ff = ff.filter((f) => (STATE_REGION[f.state] || 'India') === regionFilter)
+    }
     if (monthFilter !== 'All') {
       ff = ff.filter((f) => String(f.month || '').toLowerCase().includes(monthFilter.toLowerCase()))
     }
     if (festivalSearch.trim()) {
       const q = festivalSearch.toLowerCase()
       ff = ff.filter(
-        (f) => f.state.toLowerCase().includes(q) || f.festival.toLowerCase().includes(q),
+        (f) =>
+          f.state.toLowerCase().includes(q) ||
+          f.festival.toLowerCase().includes(q) ||
+          f.desc.toLowerCase().includes(q)
       )
     }
-    return showAllFestivals || monthFilter !== 'All' ? ff : ff.slice(0, 8)
-  }, [festivalSearch, monthFilter, showAllFestivals])
+    return showAllFestivals || monthFilter !== 'All' || regionFilter !== 'All' || festivalSearch.trim()
+      ? ff
+      : ff.slice(0, 9)
+  }, [festivalSearch, regionFilter, monthFilter, showAllFestivals])
+
+  const allHolidays = holidaysData?.holidays || []
+  const nextHoliday = allHolidays[0] || null
+  const visibleHolidays = showAllHolidays ? allHolidays : allHolidays.slice(0, 4)
+  const cultureStories = (cultureNews?.articles || []).slice(0, 4)
+
+  const toggleFestBookmark = (f) =>
+    toggleBookmark({
+      id: `fest-${f.festival}`,
+      kind: 'festival',
+      title: `${f.festival} (${f.state})`,
+      subtitle: f.month,
+      route: '/festivals',
+    })
 
   return (
-    <div className="page">
-      <div className="relative mb-6 overflow-hidden rounded-[28px] border border-border bg-stage">
-        <img
-          src="/festivals-banner.png"
-          alt="Indian Festivals"
-          className="block h-36 w-full object-cover opacity-80 sm:h-48"
-        />
-        <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-background/95 via-background/70 to-transparent px-6 sm:px-8">
-          <div className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
-            Regional Cultural Calendar
-          </div>
-          <h2 className="mt-1 font-display text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)] leading-[1.1] tracking-[-0.02em] text-foreground">
-            Festivals of India
-          </h2>
-          <p className="mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground">
-            Select any celebration to inspect regional traditions, rituals, and highlights.
-          </p>
+    <div className="page edition-calendar">
+      <div className="edition-mast edition-home">
+        <EditionLandscape key={preview} scene="/festivals" format="strip" preview={preview} inset={!!nextHoliday} />
+        <div className="edition-heading">
+          <div className="edition-label">भारतीय उत्सव</div>
+          <h1 className="edition-title">Culture &amp; celebrations</h1>
+          <p>Explore regional traditions and plan your holidays.</p>
+          <ScenePicker value={preview} onChange={setPreview} festivalsOnly />
+        </div>
+        <div className="edition-quick">
+          {nextHoliday ? (
+            <div className="rounded-2xl border border-border bg-surface/90 p-5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+                  Next National Holiday
+                </span>
+                <Badge variant={nextHoliday.daysUntil <= 3 ? 'new' : 'improved'} size="sm">
+                  {nextHoliday.daysUntil === 0 ? 'Today' : `${nextHoliday.daysUntil} days left`}
+                </Badge>
+              </div>
+              <div className="mt-2 font-display text-2xl font-medium tracking-tight text-foreground">
+                {nextHoliday.name}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                <span className="font-mono text-caption text-muted-foreground tabular-nums">
+                  {nextHoliday.date} · <NumberFlow value={nextHoliday.daysUntil} />d countdown
+                </span>
+                <button
+                  type="button"
+                  onClick={() => downloadHolidayIcs(nextHoliday)}
+                  className="press rounded-full bg-foreground px-3 py-1 font-mono text-[10px] font-medium text-background hover:opacity-90"
+                >
+                  + Add to Calendar (.ics)
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      {holidaysData?.holidays?.length > 0 ? (
-        <div className="mb-6 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
-              Upcoming India Public Holidays (Live)
-            </span>
-            <Badge variant="new" size="sm">
-              Next in {holidaysData.holidays[0].daysUntil} days
-            </Badge>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {holidaysData.holidays.slice(0, 4).map((h) => (
-              <div
-                key={`${h.date}-${h.name}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/60 px-3.5 py-2.5"
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-caption font-medium text-foreground">{h.name}</div>
-                  <div className="font-mono text-[10px] text-muted-foreground">{h.date}</div>
-                </div>
-                <Badge variant="outline" size="sm">
-                  {h.daysUntil === 0 ? 'Today' : `${h.daysUntil}d`}
+      {/* Expandable Upcoming Public Holidays Calendar Strip */}
+      {allHolidays.length > 0 ? (
+        <div className="mb-8 rounded-[28px] bg-stage p-3 sm:p-4">
+          <div className="rounded-[22px] border border-border bg-surface/92 p-4 sm:p-5">
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
+                  Upcoming India Public Holidays ({allHolidays.length})
+                </span>
+                <Badge variant="new" size="sm">
+                  Live Calendar
                 </Badge>
               </div>
-            ))}
+              {allHolidays.length > 4 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllHolidays((v) => !v)}
+                  className="font-mono text-[11px] text-foreground underline underline-offset-4 hover:opacity-80"
+                >
+                  {showAllHolidays ? 'Show top 4' : `Show all ${allHolidays.length} dates →`}
+                </button>
+              ) : null}
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {visibleHolidays.map((h) => (
+                <div
+                  key={`${h.date}-${h.name}`}
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-background/65 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-caption font-medium text-foreground">{h.name}</div>
+                    <div className="font-mono text-[10px] text-muted-foreground">{h.date}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Badge variant="outline" size="sm">
+                      {h.daysUntil === 0 ? 'Today' : `${h.daysUntil}d`}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => downloadHolidayIcs(h)}
+                      title="Download .ics calendar invite"
+                      className="rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+                    >
+                      .ics
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}
 
-      <div className="mb-5 flex flex-col gap-3">
+      {/* Filter Bar: Search, Region, Home State & Months */}
+      <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-border bg-surface/90 p-4 backdrop-blur-xl">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <input
-            value={festivalSearch}
-            onChange={(e) => setFestivalSearch(e.target.value)}
-            placeholder="Search state or festival…"
-            className="h-10 w-full rounded-full border border-border bg-surface px-4 text-body-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none sm:max-w-xs"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={festivalSearch}
+              onChange={(e) => setFestivalSearch(e.target.value)}
+              placeholder="Search state, festival, tradition…"
+              className="h-9 w-full rounded-full border border-border bg-background px-4 text-body-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none sm:w-64"
+            />
+            {homeState ? (
+              <button
+                type="button"
+                onClick={() => setFestivalSearch((cur) => (cur === homeState ? '' : homeState))}
+                className={`press h-9 rounded-full border px-3 font-mono text-[11px] transition-colors ${
+                  festivalSearch.toLowerCase() === homeState.toLowerCase()
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border-strong bg-stage text-foreground hover:border-foreground'
+                }`}
+              >
+                ★ {homeState}
+              </button>
+            ) : null}
+          </div>
           <span className="font-mono text-micro text-muted-foreground tabular-nums">
             Showing {filteredFestivals.length} of {FESTIVALS.length} festivals
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2.5">
+          <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
+            Region:
+          </span>
+          {REGION_TABS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setRegionFilter(r)}
+              className={`press rounded-full border px-3 py-1 text-micro font-medium transition-colors ${
+                regionFilter === r
+                  ? 'border-foreground bg-foreground text-background'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
+            Month:
+          </span>
           {FESTIVAL_MONTHS.map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMonthFilter(m)}
-              className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+              className={`press rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
                 monthFilter === m
                   ? 'border-foreground bg-foreground text-background'
-                  : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
               }`}
             >
               {m}
@@ -659,17 +952,33 @@ export default function Festivals() {
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {filteredFestivals.map((f) => {
-          const key = f.state + f.festival
-          const tx = language === 'en' ? null : translatedFestivals[key]
-          const displayF = { ...f, festival: tx?.festival || f.festival, desc: tx?.desc || f.desc }
-          return <FestivalCard key={key} f={displayF} onClick={() => setSelectedFestival(f)} />
-        })}
+      {/* Festival Showcase Stage */}
+      <div className="rounded-[28px] bg-stage p-3 sm:p-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredFestivals.map((f) => {
+            const key = f.state + f.festival
+            const tx = language === 'en' ? null : translatedFestivals[key]
+            const displayF = { ...f, festival: tx?.festival || f.festival, desc: tx?.desc || f.desc }
+            return (
+              <FestivalCard
+                key={key}
+                f={displayF}
+                saved={isBookmarked(`fest-${f.festival}`)}
+                onToggleBookmark={() => toggleFestBookmark(f)}
+                onClick={() => setSelectedFestival(f)}
+              />
+            )
+          })}
+          {filteredFestivals.length === 0 ? (
+            <div className="col-span-full py-10 text-center font-mono text-caption text-muted-foreground">
+              No festivals match your filters. Try clearing Region or Month filters.
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        {!festivalSearch.trim() && FESTIVALS.length > 8 ? (
+        {!festivalSearch.trim() && regionFilter === 'All' && monthFilter === 'All' && FESTIVALS.length > 9 ? (
           <GlassButton
             material="tinted"
             size="md"
@@ -700,27 +1009,42 @@ export default function Festivals() {
         ) : null}
       </div>
 
-      {selectedFestival ? (
-        <FestivalDetail f={selectedFestival} onClose={() => setSelectedFestival(null)} />
+      {/* Live Cultural & Heritage Wire */}
+      {cultureStories.length > 0 ? (
+        <section className="mt-10 border-t border-rail pt-8">
+          <div className="mb-4 flex items-center gap-2">
+            <LotusMedallion className="size-3.5 text-foreground/75" />
+            <span className="bm-eyebrow mb-0">Live Cultural &amp; Heritage Stories</span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+            {cultureStories.map((art) => (
+              <a
+                key={art.id || art.link}
+                href={art.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press rounded-2xl border border-border bg-surface/90 p-4 no-underline transition-all hover:-translate-y-0.5 hover:border-border-strong"
+              >
+                <div className="mb-1.5 font-mono text-[10px] text-muted-foreground">
+                  {art.source}
+                  {art.state && art.state !== 'India' ? ` · ${art.state}` : ''}
+                </div>
+                <div className="line-clamp-2 text-body-sm font-medium leading-snug text-foreground">
+                  {art.title}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
       ) : null}
+
       {selectedFestival ? (
-        <div className="mt-3 flex justify-center">
-          <GlassButton
-            material="clear"
-            size="sm"
-            onClick={() =>
-              toggleBookmark({
-                id: `fest-${selectedFestival.festival}`,
-                kind: 'festival',
-                title: `${selectedFestival.festival} (${selectedFestival.state})`,
-                subtitle: selectedFestival.month,
-                route: '/festivals',
-              })
-            }
-          >
-            {isBookmarked(`fest-${selectedFestival.festival}`) ? 'Saved in bookmarks ✓' : 'Bookmark festival'}
-          </GlassButton>
-        </div>
+        <FestivalDetail
+          f={selectedFestival}
+          saved={isBookmarked(`fest-${selectedFestival.festival}`)}
+          onToggleBookmark={() => toggleFestBookmark(selectedFestival)}
+          onClose={() => setSelectedFestival(null)}
+        />
       ) : null}
     </div>
   )

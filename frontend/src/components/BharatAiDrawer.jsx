@@ -21,6 +21,7 @@ export default function BharatAiDrawer() {
     },
   ])
   const scrollRef = useRef(null)
+  const sendRef = useRef(null)
 
   const hasKey = !!(localStorage.getItem('ai_key') || localStorage.getItem('gemini_key'))
   const provider = localStorage.getItem('ai_provider') || 'gemini'
@@ -31,6 +32,22 @@ export default function BharatAiDrawer() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
   }, [messages, open])
+
+  useEffect(() => {
+    const onAskAi = (e) => {
+      const prompt = String(e.detail?.prompt || '').trim()
+      setOpen(true)
+      if (!prompt) return
+      const keyNow = localStorage.getItem('ai_key') || localStorage.getItem('gemini_key')
+      if (keyNow && sendRef.current) {
+        setTimeout(() => sendRef.current?.(prompt), 60)
+      } else {
+        setInput(prompt)
+      }
+    }
+    window.addEventListener('bm-ask-ai', onAskAi)
+    return () => window.removeEventListener('bm-ask-ai', onAskAi)
+  }, [])
 
   async function sendMessage(textToSend) {
     const promptText = (textToSend ?? input).trim()
@@ -125,6 +142,8 @@ export default function BharatAiDrawer() {
     }
   }
 
+  sendRef.current = sendMessage
+
   return (
     <>
       {!open && (
@@ -135,7 +154,8 @@ export default function BharatAiDrawer() {
           className="fixed right-5 bottom-5 z-50 inline-flex h-11 items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-4 text-body-sm font-medium text-foreground shadow-lg backdrop-blur-xl transition-transform hover:scale-[1.02]"
         >
           <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
-          <span>Bharat AI</span>
+          <span className="hidden sm:inline">Bharat AI</span>
+          <span className="sm:hidden" aria-hidden="true">AI</span>
         </button>
       )}
 

@@ -17,6 +17,13 @@ import {
   YAxis,
 } from 'recharts'
 import { GlassTabs } from '../components/liquid-glass/glass-tabs'
+import {
+  AshokaChakraMotif,
+  JaaliLatticeLayer,
+  KhadiTricolorBar,
+  LotusMedallion,
+  TricolorTriad,
+} from '../components/IndianMotifs'
 import { Badge } from '../components/ui/badge'
 import NewsCard from '../components/ui/NewsCard'
 import {
@@ -118,21 +125,45 @@ const ECONOMIC_INDICATORS = [
   { country: 'China', gdp: '4.8%', inf: '0.4%', rate: '3.10%', unemp: '5.1%' },
 ]
 
-function Sparkline({ idKey, data, color, height = 28 }) {
+function Sparkline({ idKey, data, color, height = 30 }) {
+  const safeData =
+    Array.isArray(data) && data.length >= 2
+      ? data
+      : Array.isArray(data) && data.length === 1
+        ? [{ ...data[0], time: 'Prev' }, { ...data[0], time: 'Now' }]
+        : [
+            { time: 'T-1', value: 0 },
+            { time: 'Now', value: 0 },
+          ]
+
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data}>
+      <AreaChart data={safeData} margin={{ top: 3, right: 1, bottom: 2, left: 1 }}>
         <defs>
           <linearGradient id={`spark-${idKey}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-            <stop offset="100%" stopColor={color} stopOpacity={0} />
+            <stop offset="0%" stopColor={color} stopOpacity={0.38} />
+            <stop offset="100%" stopColor={color} stopOpacity={0.02} />
           </linearGradient>
         </defs>
+        <YAxis hide domain={['dataMin', 'dataMax']} />
+        <Tooltip
+          cursor={{ stroke: color, strokeOpacity: 0.35, strokeWidth: 1 }}
+          contentStyle={{
+            background: 'var(--popover)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: 8,
+            padding: '2px 7px',
+            fontSize: 11,
+            color: 'var(--foreground)',
+          }}
+          labelStyle={{ display: 'none' }}
+          formatter={(val) => [Number(val).toLocaleString('en-IN', { maximumFractionDigits: 2 }), 'Level']}
+        />
         <Area
           type="monotone"
           dataKey="value"
           stroke={color}
-          strokeWidth={1.5}
+          strokeWidth={1.75}
           fill={`url(#spark-${idKey})`}
           dot={false}
           isAnimationActive={false}
@@ -196,7 +227,14 @@ export default function GlobalEconomy() {
   }, [liveIndices])
 
   const commodities = useMemo(() => {
-    if (mkt?.commodities?.length) return mkt.commodities
+    if (mkt?.commodities?.length) {
+      return mkt.commodities.map((c) => ({
+        ...c,
+        history: Array.isArray(c.history)
+          ? c.history.map((pt, i) => (typeof pt === 'number' ? { time: `D${i + 1}`, value: pt } : pt))
+          : [{ time: 'Now', value: Number(c.val ?? 0) }],
+      }))
+    }
     return COMMODITIES
   }, [mkt])
 
@@ -240,6 +278,9 @@ export default function GlobalEconomy() {
     }
   }, [indexes, currencies, commodities])
 
+  const usingExamples = !liveIndices.length || !mkt?.commodities?.length ||
+    !mkt?.forex?.pairs?.length || !mkt?.macroBenchmarks?.length ||
+    !mkt?.heatmap?.length || !historyData?.timeline?.length
   const activeSpot = spotlightOptions[spotlightKey] || spotlightOptions.Sensex
 
   const topCards = useMemo(() => {
@@ -265,13 +306,24 @@ export default function GlobalEconomy() {
 
   return (
     <div className="min-w-0">
+      {usingExamples && (
+        <p role="status" className="border-b border-rail bg-stage px-6 py-2 text-ui text-muted-foreground">
+          Some market feeds are unavailable. Sample figures appear where data is missing.
+        </p>
+      )}
       {liveIndices.length > 0 ? (
         <div className="flex h-10 items-center overflow-hidden border-b border-rail bg-surface/65">
           <div className="flex h-full shrink-0 items-center gap-2 border-r border-rail px-4 font-mono text-micro uppercase tracking-[0.08em] text-foreground">
             <span className="size-1.5 rounded-full bg-green-500" />
             Live Markets
           </div>
-          <div className="relative flex-1 overflow-hidden">
+          <div
+            className="relative flex-1 overflow-hidden"
+            style={{
+              maskImage: 'linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent)',
+              WebkitMaskImage: 'linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent)',
+            }}
+          >
             <div className="bm-marquee-track">
               {[...liveIndices, ...liveIndices].map((idx, i) => {
                 const up = idx.pct >= 0
@@ -304,9 +356,17 @@ export default function GlobalEconomy() {
 
       <div className="flex min-w-0 flex-col lg:flex-row">
         <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-          <div className="rounded-[28px] bg-stage p-5 sm:p-7">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="relative overflow-hidden rounded-[28px] border border-border-strong bg-stage p-5 sm:p-7">
+            <JaaliLatticeLayer className="opacity-[0.045] dark:opacity-[0.06]" />
+            <AshokaChakraMotif className="pointer-events-none absolute -right-12 -bottom-12 size-48 text-foreground opacity-[0.04] dark:opacity-[0.06]" />
+            <KhadiTricolorBar className="pointer-events-none absolute top-0 right-0 left-0" />
+            <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
+                <div className="bm-eyebrow mb-2 flex items-center gap-2 text-foreground/80">
+                  <TricolorTriad />
+                  <LotusMedallion className="size-3.5 text-foreground/80" />
+                  <span>India &amp; Global Markets · अर्थशास्त्र</span>
+                </div>
                 <div className="mb-2 flex items-center gap-2 font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
                   <span>{activeSpot.label}</span>
                   <span>·</span>
@@ -326,7 +386,7 @@ export default function GlobalEconomy() {
                     {activeSpot.pct >= 0 ? '+' : ''}
                     {activeSpot.pct.toFixed(2)}% session
                   </Badge>
-                  <span className="font-mono text-micro text-muted-foreground">Live telemetry</span>
+                  <span className="font-mono text-micro text-muted-foreground">Market snapshot</span>
                 </div>
               </div>
 
@@ -347,9 +407,12 @@ export default function GlobalEconomy() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <div className="bm-stagger grid grid-cols-2 gap-3.5 lg:grid-cols-4">
             {topCards.map((c, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              <div
+                key={i}
+                className="rounded-2xl border border-border bg-surface/90 p-4 backdrop-blur-md transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong sm:p-5"
+              >
                 <div className="font-mono text-micro uppercase tracking-[0.08em] text-muted-foreground">
                   {c.label}
                 </div>
@@ -583,7 +646,7 @@ export default function GlobalEconomy() {
           </div>
 
           {mkt?.mutualFunds?.length > 0 ? (
-            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <div className="bm-defer-band rounded-2xl border border-border bg-surface p-5 sm:p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
                   AMFI India Mutual Fund NAVs
@@ -611,7 +674,7 @@ export default function GlobalEconomy() {
             </div>
           ) : null}
 
-          <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <div className="bm-defer-band rounded-2xl border border-border bg-surface p-5 sm:p-6">
             <h2 className="mb-4 font-display text-lg font-medium tracking-tight text-foreground">
               Economy Dispatch
             </h2>
@@ -675,7 +738,7 @@ export default function GlobalEconomy() {
                     idKey={idx.id.replace(/[^a-z0-9]/gi, '')}
                     data={idx.history}
                     color={idx.pct >= 0 ? '#16a34a' : '#dc2626'}
-                    height={22}
+                    height={30}
                   />
                 </div>
               ))}

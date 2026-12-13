@@ -1,6 +1,6 @@
 import useStore from '../store/useStore'
 
-const BAR = { light: '#fbfbfc', dark: '#08090a' }
+const BAR = { light: '#f8f7f3', dark: '#07080d' }
 
 const TURN = {
   look: 'band',
@@ -47,6 +47,10 @@ export function applyTheme(next) {
 }
 
 export function turnTheme(next, control) {
+  if (useStore.getState().reducedMotion === 'reduce') {
+    applyTheme(next)
+    return
+  }
   sweep().then(
     ({ sweepFrom, sweepPage }) => {
       const { at, keep, above } = sweepFrom(control, 'center')

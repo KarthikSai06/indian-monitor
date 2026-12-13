@@ -35,11 +35,14 @@ export default function TickerBar({ items = [], label = 'LIVE WIRE' }) {
   ))
 
   return (
-    <div className="relative border-b border-rail bg-background">
+    <div className="relative border-b border-rail bg-background/80 backdrop-blur-md">
       <Rivets at={['bl', 'br']} />
       <div className="band relative flex h-9 items-center overflow-hidden text-caption text-foreground [--edge:2.5rem] sm:[--edge:4rem]">
-        <span className="z-10 flex h-full shrink-0 items-center gap-2 border-r border-rail bg-background px-3 font-mono text-micro font-medium text-kind-removed">
-          <span aria-hidden className="size-1.5 rounded-full bg-kind-removed" />
+        <span className="z-10 flex h-full shrink-0 items-center gap-2 border-r border-rail bg-background/90 px-3 font-mono text-micro font-medium text-kind-removed">
+          <span className="relative flex size-2" aria-hidden="true">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-70" />
+            <span className="relative inline-flex size-2 rounded-full bg-red-500" />
+          </span>
           {label}
         </span>
         <span aria-hidden className="band-window relative flex min-w-0 flex-1 overflow-hidden">
